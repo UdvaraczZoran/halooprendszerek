@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="hu" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bash Ciklusok &amp; Feltételek (for / while / if) – ZH Gyakorló</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            examBg: '#0b1120',
+            examCard: '#111827',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0b1120; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    .code-inline {
+      font-family: 'JetBrains Mono', monospace;
+      background-color: rgba(6, 182, 212, 0.14);
+      color: #67e8f9;
+      padding: 0.1rem 0.4rem;
+      border-radius: 0.375rem;
+      font-size: 0.9em;
+      border: 1px solid rgba(6, 182, 212, 0.25);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop { animation: popIn 0.25s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-examBg text-slate-200 font-sans min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- ==================== FEJLÉC ==================== -->
+  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Cím -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/20 to-cyan-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-mono font-bold text-base shadow-lg shadow-emerald-950/50">
+            for
+          </div>
+          <div>
+            <h1 class="text-base sm:text-xl font-bold text-white tracking-tight">
+              Bash Ciklusok &amp; Feltételek <span class="text-cyan-400 font-mono text-sm sm:text-base">(for / while / if)</span> – ZH Gyakorló
+            </h1>
+            <p class="text-xs text-slate-400 hidden sm:block">5 vizsgaminta × 4 egymásra épülő feladat • Sikerélmény-alapú gyakorlás</p>
+          </div>
+        </div>
+        <!-- Mobil gombok -->
+        <div class="flex lg:hidden items-center gap-2">
+          <button onclick="openCheatSheet()" class="px-3 py-2 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-semibold">Puskázó</button>
+          <button onclick="openResetModal()" class="px-3 py-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs font-semibold">Törlés</button>
+        </div>
+      </div>
+
+      <!-- Összesített haladás -->
+      <div class="flex flex-wrap items-center gap-4 lg:gap-5">
+        <div class="flex-1 min-w-[180px] sm:w-56">
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="text-slate-400 font-medium">Összesített haladás</span>
+            <span id="progressText" class="font-mono text-emerald-400 font-semibold">0 / 20 megoldva</span>
+          </div>
+          <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div id="progressBar" class="h-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4 text-xs border-l border-slate-800 pl-4">
+          <div>
+            <div class="text-slate-400">Pontszám</div>
+            <div id="scoreText" class="font-mono text-sm font-bold text-cyan-300">0 / 32 p</div>
+          </div>
+          <div>
+            <div class="text-slate-400">Kész blokkok</div>
+            <div id="blocksText" class="font-mono text-sm font-bold text-amber-300">0 / 5</div>
+          </div>
+        </div>
+
+        <div class="hidden lg:flex items-center gap-2">
+          <button onclick="openCheatSheet()" class="px-3.5 py-2 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-semibold transition flex items-center gap-1.5">
+            <span>📘</span> Puskázó (Cheat Sheet)
+          </button>
+          <button onclick="openResetModal()" class="px-3.5 py-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs font-semibold transition">
+            Haladás törlése
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== KATEGÓRIA FÜLEK ==================== -->
+    <div class="border-t border-slate-800/80 bg-slate-900/60">
+      <div id="categoryTabs" class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto">
+        <!-- JS tölti fel -->
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== ÜNNEPLŐ BANNER (Kategória kész!) ==================== -->
+  <div id="celebrationBanner" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4">
+    <div class="animate-pop bg-gradient-to-r from-emerald-500/20 via-cyan-500/15 to-amber-500/20 border border-emerald-500/40 rounded-2xl p-4 flex items-center justify-between gap-4 shadow-lg">
+      <div class="flex items-center gap-3">
+        <span class="text-2xl">🏆</span>
+        <div>
+          <div id="celebrationTitle" class="font-bold text-emerald-300 text-sm sm:text-base">Gratulálunk! Kész egy teljes vizsgaminta!</div>
+          <div id="celebrationSub" class="text-xs text-slate-300">Mind a 4 feladatot hibátlanul megoldottad ebben a blokkban. Irány a következő minta!</div>
+        </div>
+      </div>
+      <button onclick="document.getElementById('celebrationBanner').classList.add('hidden')" class="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-300 text-xs border border-slate-700">Bezár</button>
+    </div>
+  </div>
+
+  <!-- ==================== FŐ TARTALOM ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- BAL OLDALSÁV: Feladatsor kategóriánkénti haladással -->
+    <aside class="lg:col-span-4 xl:col-span-3 flex flex-col gap-3 order-2 lg:order-1">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Feladatsor (<span id="filteredCount">20</span>)</h2>
+        <span id="catProgressBadge" class="text-xs font-mono text-cyan-300"></span>
+      </div>
+      <div id="taskList" class="space-y-3 max-h-[72vh] overflow-y-auto pr-1">
+        <!-- JS tölti fel -->
+      </div>
+    </aside>
+
+    <!-- JOBB FŐ PANEL: Minta sablon + Feladat + Kódszerkesztő -->
+    <section class="lg:col-span-8 xl:col-span-9 flex flex-col gap-4 order-1 lg:order-2">
+
+      <!-- MINTA SABLON (KAPASZKODÓ) DOBOZ -->
+      <div class="bg-slate-900/80 border border-cyan-500/30 rounded-2xl overflow-hidden shadow-md">
+        <button onclick="toggleTemplateBox()" class="w-full px-5 py-3 flex items-center justify-between text-left hover:bg-slate-800/50 transition">
+          <div class="flex items-center gap-2.5">
+            <span class="text-cyan-400">🧩</span>
+            <span class="text-xs sm:text-sm font-semibold text-cyan-300">Minta sablon (Kapaszkodó) – <span id="templateCatName" class="text-slate-200"></span></span>
+          </div>
+          <span id="templateToggleLabel" class="text-xs text-slate-400 font-medium px-2.5 py-1 rounded-md bg-slate-800 border border-slate-700">Elrejtés ▲</span>
+        </button>
+        <div id="templateContent" class="px-5 pb-4 pt-1 border-t border-slate-800/80">
+          <p id="templateDesc" class="text-xs text-slate-400 mb-2"></p>
+          <pre id="templateCode" class="font-mono text-xs sm:text-sm text-cyan-200 bg-slate-950 p-3.5 rounded-xl border border-slate-800 overflow-x-auto leading-relaxed"></pre>
+        </div>
+      </div>
+
+      <!-- FELADAT KÁRTYA -->
+      <div class="bg-examCard border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl shadow-black/30">
+        <!-- Meta fejléc -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="taskNumberBadge" class="w-8 h-8 rounded-full bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 font-mono text-sm font-bold flex items-center justify-center">01</span>
+            <span id="taskCategoryBadge" class="px-2.5 py-1 rounded-md bg-slate-800 border border-slate-700 text-xs font-medium text-slate-300">Kategória</span>
+            <span id="taskDifficultyBadge" class="px-2.5 py-1 rounded-md text-xs font-semibold border">Könnyű</span>
+            <span id="taskZhBadge" class="hidden px-2.5 py-1 rounded-md bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-semibold">★ Klasszikus ZH</span>
+            <span id="taskPointsBadge" class="text-xs font-mono text-slate-400 ml-1">• 1 pont</span>
+          </div>
+          <div id="taskStatusBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full hidden"></div>
+        </div>
+
+        <!-- Feladat szövege -->
+        <div id="taskPrompt" class="text-base sm:text-lg text-slate-100 leading-relaxed mb-5 font-medium"></div>
+
+        <!-- Kódszerkesztő -->
+        <div class="relative mb-4">
+          <div class="flex items-center justify-between bg-slate-900 border border-b-0 border-slate-700/80 rounded-t-xl px-4 py-2 text-xs text-slate-400 font-mono">
+            <span>megoldas.sh</span>
+            <div class="flex items-center gap-3">
+              <span class="hidden sm:inline text-slate-500">Tab: 2 szóköz • Ctrl+Enter: Ellenőrzés</span>
+              <button onclick="resetEditor()" class="text-xs text-slate-400 hover:text-rose-300 transition" title="Szerkesztő visszaállítása">↺ Alaphelyzet</button>
+            </div>
+          </div>
+          <textarea
+            id="codeEditor"
+            rows="9"
+            spellcheck="false"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            class="w-full bg-[#090e1a] text-emerald-300 font-mono text-sm sm:text-base p-4 rounded-b-xl border border-slate-700/80 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/50 leading-relaxed resize-y"
+            placeholder="#!/bin/bash&#10;..."
+          ></textarea>
+        </div>
+
+        <!-- Akció gombok -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="checkSolution()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-emerald-600 hover:from-cyan-500 hover:to-emerald-500 text-white font-semibold text-sm shadow-lg shadow-cyan-950/50 transition active:scale-[0.98]">
+              ✓ Ellenőrzés
+            </button>
+            <button onclick="toggleHint()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-medium text-sm transition">
+              💡 Tipp
+            </button>
+            <button onclick="toggleSolution()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 font-medium text-sm transition">
+              👁 Mintamegoldás
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="prevTask()" class="px-3.5 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium text-sm transition">← Előző</button>
+            <button onclick="nextTask()" class="px-4 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium text-sm transition">Következő →</button>
+          </div>
+        </div>
+
+        <!-- Visszajelzés panel -->
+        <div id="feedbackBox" class="mt-5 hidden rounded-xl p-4 border text-sm"></div>
+
+        <!-- Tipp panel -->
+        <div id="hintBox" class="mt-4 hidden rounded-xl p-4 bg-amber-500/10 border border-amber-500/30 text-amber-200 text-sm"></div>
+
+        <!-- Mintamegoldás panel -->
+        <div id="solutionBox" class="mt-4 hidden rounded-xl p-4 bg-slate-900/90 border border-cyan-500/30 text-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-cyan-400">Ideális Mintamegoldás</span>
+            <div class="flex items-center gap-2">
+              <button onclick="insertSampleToEditor()" class="text-xs px-2.5 py-1 rounded bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 transition">
+                Másolás a szerkesztőbe
+              </button>
+              <button onclick="copySampleSolution()" id="copySolBtn" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+                Vágólapra
+              </button>
+            </div>
+          </div>
+          <pre id="solutionCode" class="font-mono text-emerald-300 bg-slate-950 p-3.5 rounded-lg border border-slate-800 overflow-x-auto text-xs sm:text-sm leading-relaxed"></pre>
+          <p id="solutionExplanation" class="mt-3 text-slate-300 leading-relaxed text-xs sm:text-sm"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== PUSKÁZÓ (CHEAT SHEET) MODAL ==================== -->
+  <div id="cheatSheetModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-800">
+        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+          <span>📘</span> Bash Ciklusok &amp; Feltételek – Puskázó (Cheat Sheet)
+        </h3>
+        <button onclick="closeCheatSheet()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">✕</button>
+      </div>
+      <div class="p-6 overflow-y-auto space-y-4 text-sm">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4">
+            <h4 class="font-semibold text-cyan-400 mb-2">1. Fájl- és szövegtesztek (<code class="font-mono">[ ... ]</code>)</h4>
+            <ul class="space-y-1.5 text-slate-300 font-mono text-xs">
+              <li><span class="text-emerald-400">[ -f "$f" ]</span> → létező közönséges fájl</li>
+              <li><span class="text-emerald-400">[ -d "$d" ]</span> → létező könyvtár</li>
+              <li><span class="text-emerald-400">[ -s "$f" ]</span> → létező és nem üres fájl</li>
+              <li><span class="text-emerald-400">[ -n "$s" ]</span> → nem üres szöveg</li>
+              <li><span class="text-emerald-400">[ -z "$s" ]</span> → üres szöveg</li>
+              <li><span class="text-emerald-400">[ "$a" = "vege" ]</span> → szöveg egyenlőség (<span class="text-amber-300">!=</span> nem egyenlő)</li>
+            </ul>
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4">
+            <h4 class="font-semibold text-cyan-400 mb-2">2. Szám-összehasonlítás &amp; Aritmetika</h4>
+            <ul class="space-y-1.5 text-slate-300 font-mono text-xs">
+              <li><span class="text-emerald-400">-eq / -ne</span> → egyenlő / nem egyenlő</li>
+              <li><span class="text-emerald-400">-gt / -lt</span> → nagyobb / kisebb</li>
+              <li><span class="text-emerald-400">-ge / -le</span> → nagyobb egyenlő / kisebb egyenlő</li>
+              <li><span class="text-emerald-400">sum=$((sum + x))</span> → összeadás / kivonás / szorzás</li>
+              <li><span class="text-emerald-400">$((x % 2)) -eq 0</span> → páros szám ellenőrzés</li>
+              <li><span class="text-emerald-400">(( i++ ))</span> → növelés 1-gyel</li>
+            </ul>
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4">
+            <h4 class="font-semibold text-cyan-400 mb-2">3. Fájlméret, Sorok &amp; Paraméterek</h4>
+            <ul class="space-y-1.5 text-slate-300 font-mono text-xs">
+              <li><span class="text-emerald-400">m=$(wc -c &lt; "$f")</span> → fájl mérete bájtban</li>
+              <li><span class="text-emerald-400">m=$(stat -c %s "$f")</span> → fájl mérete bájtban (alternatíva)</li>
+              <li><span class="text-emerald-400">s=$(wc -l &lt; "$f")</span> → fájl sorainak száma</li>
+              <li><span class="text-emerald-400">"$@"</span> → az összes parancssori paraméter</li>
+              <li><span class="text-emerald-400">$#</span> → paraméterek darabszáma</li>
+              <li><span class="text-emerald-400">shift</span> → eldobja $1-et ($2 lesz az új $1)</li>
+            </ul>
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4">
+            <h4 class="font-semibold text-cyan-400 mb-2">4. Ciklus szerkezetek</h4>
+            <ul class="space-y-1.5 text-slate-300 font-mono text-xs">
+              <li><span class="text-emerald-400">for f in "$1"/*; do ... done</span> → mappa bejárás</li>
+              <li><span class="text-emerald-400">for x in "$@"; do ... done</span> → paraméterek bejárása</li>
+              <li><span class="text-emerald-400">for ((i=1; i&lt;=$1; i++)); do ... done</span> → számlálós</li>
+              <li><span class="text-emerald-400">while read sor; do ... done &lt; "$1"</span> → fájl soronként</li>
+              <li><span class="text-emerald-400">while [ $# -gt 0 ]; do ... shift; done</span> → shift ciklus</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TÖRLÉS MEGERŐSÍTŐ MODAL ==================== -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <h3 class="text-lg font-bold text-white mb-2">Haladás törlése</h3>
+      <p class="text-sm text-slate-300 mb-5">Biztosan törölni szeretnéd az összes eddigi megoldásodat és pontszámodat? Ez a művelet nem vonható vissza.</p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium">Mégse</button>
+        <button onclick="confirmResetProgress()" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold">Igen, törlés</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ALKALMAZÁS LOGIKA ==================== -->
+  <script>
+    // ==================== KATEGÓRIÁK ÉS MINTA SABLONOK ====================
+    const CATEGORIES = [
+      { id: 'all', name: 'Összes (20)', short: 'Összes' },
+      {
+        id: 'cat1',
+        name: '1. Könyvtár bejárása (for f)',
+        short: '1. Könyvtár bejárása',
+        desc: 'Ebben a 4 feladatban egy könyvtár elemein megyünk végig for ciklussal, és [ -f "$f" ] feltétellel kiszűrjük a közönséges fájlokat.',
+        template: '#!/bin/bash\n# Kezdőérték (pl. db=0, sum=0 vagy max=0)\nfor f in "$1"/*; do\n  if [ -f "$f" ]; then\n    # Művelet a "$f" fájllal\n  fi\ndone\necho "$eredmeny"'
+      },
+      {
+        id: 'cat2',
+        name: '2. Paraméterek bejárása ($@)',
+        short: '2. Paraméterek ($@)',
+        desc: 'A "$@" az összes parancssori paramétert tartalmazza. Így tetszőleges számú bemenetet fel tudsz dolgozni egyetlen for ciklussal.',
+        template: '#!/bin/bash\n# Kezdőérték (pl. sum=0, db=0 vagy max=$1)\nfor x in "$@"; do\n  # Művelet az aktuális "$x" paraméterrel\ndone\necho "$eredmeny"'
+      },
+      {
+        id: 'cat3',
+        name: '3. Számlálós for ciklus',
+        short: '3. Számlálós for',
+        desc: 'Ha 1-től N-ig (vagy $1-től $2-ig) kell lépkedni, használd a C-stílusú for ((i=1; i<=$1; i++)) ciklust vagy a $(seq 1 "$1") parancsot!',
+        template: '#!/bin/bash\n# Kezdőérték (pl. sum=0 vagy fakt=1)\nfor ((i=1; i<=$1; i++)); do\n  # Művelet az i ciklusváltozóval\ndone\necho "$eredmeny"'
+      },
+      {
+        id: 'cat4',
+        name: '4. Fájl soronként (while read)',
+        short: '4. Fájl (while read)',
+        desc: 'Egy szövegfájl soronkénti feldolgozásának legbiztosabb módja a while read ... done < "$1" szerkezet (így a változók értéke megmarad a ciklus után is!).',
+        template: '#!/bin/bash\n# Kezdőérték (pl. db=0 vagy sum=0)\nwhile read sor; do\n  # Művelet az aktuális "$sor" tartalmával\ndone < "$1"\necho "$eredmeny"'
+      },
+      {
+        id: 'cat5',
+        name: '5. Feltételes while & shift',
+        short: '5. Feltételes while',
+        desc: 'Használd visszaszámlálásra, billentyűzetről való beolvasásra végjelig (pl. 0 vagy "vege"), vagy a paraméterek shift-tel való feldolgozására.',
+        template: '#!/bin/bash\nwhile [ "$#" -gt 0 ]; do\n  # Művelet a "$1" paraméterrel\n  shift\ndone\necho "$eredmeny"'
+      }
+    ];
+
+    // ==================== KÖZÖS BASH ELLENŐRZŐ SEGÉDFÜGGVÉNYEK ====================
+    function parseBash(raw) {
+      const lines = raw.replace(/\r\n/g, '\n').split('\n');
+      const hasShebang = /^\s*#!\s*\/bin\/(ba)?sh/.test(lines[0] || '');
+      const bodyLines = lines
+        .filter((l, idx) => !(idx === 0 && /^\s*#!/.test(l)))
+        .map(l => l.replace(/^\s*#.*$/, '').trim())
+        .filter(l => l.length > 0);
+      const body = bodyLines.join('\n');
+      return { raw, hasShebang, body, bodyLines };
+    }
+
+    function commonSyntaxChecks(parsed, opts = {}) {
+      const errors = [];
+      const warnings = [];
+      const { hasShebang, body } = parsed;
+
+      if (!hasShebang) {
+        errors.push('Hiányzik a kötelező #!/bin/bash sor a script legelső sorából!');
+      }
+      if (!body.trim()) {
+        errors.push('A szerkesztő üres – írd be a Bash scriptet!');
+        return { errors, warnings };
+      }
+
+      // Szóköz ellenőrzés [ és ] körül (nem dupla [[ )
+      if (/(^|[^\[])\[[^\[\s]/.test(body) || /[^\]\s]\]([^\]=]|$)/.test(body)) {
+        errors.push('Szintaxis hiba: a [ és ] zárójelek belseje mellett kötelező a szóköz! Pl. [ -f "$f" ]');
+      }
+
+      // Szám összehasonlításnál > vagy < használata sima [ ... ]-ben
+      if (/\[[^\[\]]*\s(>|>=|<|<=)\s[^\[\]]*\]/.test(body)) {
+        errors.push('A [ ... ] feltételben számokra nem használható > vagy < (az átirányítás)! Használd a -gt, -ge, -lt, -le operátorokat (vagy (( ... ))-t).');
+      }
+
+      // Ciklus lezárás ellenőrzés
+      if (opts.needLoop) {
+        if (!/\bdo\b/.test(body)) errors.push('Hiányzik a "do" kulcsszó a ciklus kezdeténél!');
+        if (!/\bdone\b/.test(body)) errors.push('Hiányzik a "done" a ciklus végéről!');
+      }
+
+      // if lezárás ellenőrzés
+      if (/\bif\b/.test(body)) {
+        if (!/\bthen\b/.test(body)) errors.push('Hiányzik a "then" az if feltétel után!');
+        if (!/\bfi\b/.test(body)) errors.push('Hiányzik a "fi" az if blokk végéről!');
+      }
+
+      // Kimenet ellenőrzés
+      if (opts.needEcho && !/\b(echo|printf)\b/.test(body)) {
+        errors.push('Ne felejtsd el kiírni az eredményt a végén (echo)!');
+      }
+
+      return { errors, warnings };
+    }
+
+    function hasIncrement(body) {
+      return /(\$\(\([^)]*\+\s*1\s*\)\)|\(\([^)]*(\+\+|\+=\s*1|\+\s*1)[^)]*\)\)|\blet\b[^;\n]*(\+\+|\+\s*1|\+=\s*1)|\bexpr\b[^;\n]*\+\s*1)/.test(body);
+    }
+
+    function hasAddition(body) {
+      return /(\$\(\([^)]*\+[^)]*\)\)|\(\([^)]*(\+=|\+)[^)]*\)\)|\blet\b[^;\n]*(\+=|\+)|\bexpr\b[^;\n]*\+|\bawk\b[^;\n]*\+=)/.test(body);
+    }
+
+    function hasFileSizeCmd(body) {
+      return /(wc\s+-c\s*<|stat\s+-c\s*["']?%s["']?|cat\s+[^|\n]+\|\s*wc\s+-c)/.test(body);
+    }
+
+    // ==================== 20 FELADAT DEFINÍCIÓJA ====================
+    const TASKS = [
+      // ---------- 1. KATEGÓRIA: Könyvtár bejárása (for f in "$1"/* + if) ----------
+      {
+        id: 1, category: 'cat1', difficulty: 'Könnyű', points: 1, zh: false,
+        title: 'Közönséges fájlok darabszáma',
+        prompt: 'Számold meg a <span class="code-inline">$1</span> könyvtárban található <span class="code-inline">közönséges fájlok</span> darabszámát <span class="code-inline">for</span> ciklussal!',
+        hint: 'Indíts egy számlálót 0-ról (pl. db=0), járd be a "$1"/* elemeket for ciklussal, ellenőrizd [ -f "$f" ]-fel, növeld 1-gyel (db=$((db + 1))), majd a végén írd ki echo-val!',
+        solution: '#!/bin/bash\ndb=0\nfor f in "$1"/*; do\n  if [ -f "$f" ]; then\n    db=$((db + 1))\n  fi\ndone\necho "$db"',
+        explanation: 'A "$1"/* végigmegy a könyvtár összes elemén. A [ -f "$f" ] csak a közönséges fájlokra igaz, a mappákat átugorja.',
+        validate(code) {
+          const p = parseBash(code);
+          const { errors, warnings } = commonSyntaxChecks(p, { needLoop: true, needEcho: true });
+          const b = p.body;
+          if (!/\bfor\s+[a-zA-Z_]\w*\s+in\s+["']?\$1["']?\/\*/.test(b)) {
+            errors.push('Használj for ciklust a könyvtár bejárásához: for f in "$1"/*; do');
+          }
+          if (!/-f\s+["']?\$[a-zA-Z_]\w*["']?/.test(b)) {
+            errors.push('Ellenőrizd, hogy közönséges fájl-e: if [ -f "$f" ]; then');
+          }
+          if (!hasIncrement(b)) {
+            errors.push('Növeld a számlálót 1-gyel a cikluson belül (pl. db=$((db + 1)) vagy ((db++)))!');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 2, category: 'cat1', difficulty: 'Közepes', points: 2, zh: true,
+        title: 'Közönséges fájlok összmérete bájtban',
+        prompt: 'Számold ki a <span class="code-inline">$1</span> könyvtárban található <span class="code-inline">közönséges fájlok összméretét</span> bájtban <span class="code-inline">for</span> ciklussal!',
+        hint: 'Az előző sablonhoz képest most 1 helyett a fájl méretét add hozzá az összeghez! A fájlméret lekérdezése: meret=$(wc -c < "$f") vagy meret=$(stat -c %s "$f").',
+        solution: '#!/bin/bash\nsum=0\nfor f in "$1"/*; do\n  if [ -f "$f" ]; then\n    meret=$(wc -c < "$f")\n    sum=$((sum + meret))\n  fi\ndone\necho "$sum"',
+        explanation: 'A wc -c < "$f" (vagy stat -c %s "$f") pontosan egy számot ad vissza (a fájl bájtban mért méretét), ezt összegezzük a sum változóban.',
+        validate(code) {
+          const p = parseBash(code);
+          const { errors, warnings } = commonSyntaxChecks(p, { needLoop: true, needEcho: true });
+          const b = p.body;
+          if (!/\bfor\s+[a-zA-Z_]\w*\s+in\s+["']?\$1["']?\/\*/.test(b)) {
+            errors.push('Járd be a könyvtárat for ciklussal: for f in "$1"/*; do');
+          }
+          if (!/-f\s+["']?\$[a-zA-Z_]\w*["']?/.test(b)) {
+            errors.push('Szűrj közönséges fájlokra: if [ -f "$f" ]; then');
+          }
+          if (!hasFileSizeCmd(b)) {
+            errors.push('Kérd le a fájl méretét bájtban: $(wc -c < "$f") vagy $(stat -c %s "$f")!');
+          }
+          if (!hasAddition(b)) {
+            errors.push('Add hozzá a fájl méretét az összegző változóhoz (pl. sum=$((sum + meret)))!');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 3, category: 'cat1', difficulty: 'Közepes', points: 2, zh: false,
+        title: '.txt fájlok összes sorának száma',
+        prompt: 'Számold ki a <span class="code-inline">$1</span> könyvtárban található <span class="code-inline">.txt</span> közönséges fájlok <span class="code-inline">összes sorának számát</span> (összegét) <span class="code-inline">for</span> ciklussal!',
+        hint: 'Bejárhatod közvetlenül a "$1"/*.txt fájlokat! Egy fájl sorainak száma: sorok=$(wc -l < "$f"), majd add hozzá az összeghez.',
+        solution: '#!/bin/bash\nsum=0\nfor f in "$1"/*.txt; do\n  if [ -f "$f" ]; then\n    sorok=$(wc -l < "$f")\n    sum=$((sum + sorok))\n  fi\ndone\necho "$sum"',
+        explanation: 'A "$1"/*.txt csak a .txt végű elemeket adja a ciklusnak. A [ -f "$f" ] azért is fontos, hogy ha nincs egyetlen .txt fájl sem, ne okozzon hibát.',
+        validate(code) {
+          const p = parseBash(code);
+          const { errors, warnings } = commonSyntaxChecks(p, { needLoop: true, needEcho: true });
+          const b = p.body;
+          if (!/\bfor\s+[a-zA-Z_]\w*\s+in\s+["']?\$1["']?\/\*(\.txt)?/.test(b)) {
+            errors.push('Használj for ciklust a "$1"/*.txt (vagy "$1"/*) bejárására!');
+          }
+          if (!/\.txt/.test(b)) {
+            errors.push('Szűrj a .txt kiterjesztésű fájlokra (pl. "$1"/*.txt)!')
+          }
+          if (!/-f\s+["']?\$[a-zA-Z_]\w*["']?/.test(b)) {
+            errors.push('Ellenőrizd a közönséges fájl típust: if [ -f "$f" ]; then');
+          }
+          if (!/(wc\s+-l\s*<|cat\s+[^|\n]+\|\s*wc\s+-l)/.test(b)) {
+            errors.push('Egy fájl sorainak számát a $(wc -l < "$f") paranccsal tudod lekérdezni!');
+          }
+          if (!hasAddition(b)) {
+            errors.push('Add össze a sorok számát egy változóban (pl. sum=$((sum + sorok)))!');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 4, category: 'cat1', difficulty: 'Nehéz', points: 2, zh: true,
+        title: 'Legnagyobb közönséges fájl mérete',
+        prompt: 'Keresd meg a <span class="code-inline">$1</span> könyvtárban található <span class="code-inline">legnagyobb közönséges fájl méretét</span> bájtban <span class="code-inline">for</span> ciklussal!',
+        hint: 'Állíts be egy max=0 kezdőértéket. A ciklusban kérd le a méretet, és ha nagyobb, mint a max (if [ "$meret" -gt "$max" ]), akkor frissítsd: max=$meret!',
+        solution: '#!/bin/bash\nmax=0\nfor f in "$1"/*; do\n  if [ -f "$f" ]; then\n    meret=$(wc -c < "$f")\n    if [ "$meret" -gt "$max" ]; then\n      max=$meret\n    fi\n  fi\ndone\necho "$max"',
+        explanation: 'A klasszikus maximumkeresés: mindig összehasonlítjuk az aktuális fájl méretét az eddigi legnagyobbal (-gt = greater than), és ha nagyobb, felülírjuk.',
+        validate(code) {
+          const p = parseBash(code);
+          const { errors, warnings } = commonSyntaxChecks(p, { needLoop: true, needEcho: true });
+          const b = p.body;
+          if (!/\bfor\s+[a-zA-Z_]\w*\s+in\s+["']?\$1["']?\/\*/.test(b)) {
+            errors.push('Járd be a könyvtárat: for f in "$1"/*; do');
+          }
+          if (!/-f\s+["']?\$[a-zA-Z_]\w*["']?/.test(b)) {
+            errors.push('Szűrj közönséges fájlokra: if [ -f "$f" ]; then');
+          }
+          if (!hasFileSizeCmd(b)) {
+            errors.push('Kérd le a fájl méretét bájtban: $(wc -c < "$f") vagy $(stat -c %s "$f")!');
+          }
+          if (!/(-gt|\(\([^)]*>[^)]*\)\))/.test(b)) {
+            errors.push('Hasonlítsd össze az aktuális méretet a maximummal: if [ "$meret" -gt "$max" ]; then');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+
+      // ---------- 2. KATEGÓRIA: Parancssori paraméterek bejárása (for x in "$@") ----------
+      {
+        id: 5, category: 'cat2', difficulty: 'Könnyű', points: 1, zh: false,
+        title: 'Összes paraméterként kapott szám összege',
+        prompt: 'Add össze az összes parancssori paraméterként kapott számot (<span class="code-inline">"$@"</span>), és írd ki az összeget!',
+        hint: 'Indíts sum=0 változót, járd be a paramétereket: for x in "$@"; do sum=$((sum + x)); done, majd echo "$sum".',
+        solution: '#!/bin/bash\nsum=0\nfor x in "$@"; do\n  sum=$((sum + x))\ndone\necho "$sum"',
+        explanation: 'A "$@" végigmegy az összes megadott paraméteren, függetlenül attól, hogy 2 vagy 20 számot kapott a script.',
+        validate(code) {
+          const p = parseBash(code);
+          const { errors, warnings } = commonSyntaxChecks(p, { needLoop: true, needEcho: true });
+          const b = p.body;
+          if (!/\bfor\s+[a-zA-Z_]\w*\s+in\s+["']?\$[@*]["']?/.test(b)) {
+            errors.push('Járd be az összes paramétert: for x in "$@"; do');
+          }
+          if (!hasAddition(b)) {
+            errors.push('Add hozzá az aktuális számot az összeghez (pl. sum=$((sum + x)))!');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 6, category: 'cat2', difficulty: 'Könnyű', points: 1, zh: false,
+        title: 'Páros számok darabszáma a paraméterek között',
+        prompt: 'Számold meg, hány <span class="code-inline">páros szám</span> van a parancssori paraméterek között!',
+        hint: 'Egy szám akkor páros, ha 2-vel osztva 0 a maradéka: if [ $((x % 2)) -eq 0 ]; then db=$((db + 1)); fi',
+        solution: '#!/bin/bash\ndb=0\nfor x in "$@"; do\n  if [ $((x % 2)) -eq 0 ]; then\n    db=$((db + 1))\n  fi\ndone\necho "$db"',
+        explanation: 'A % a maradékos osztás operátora. Ha $((x % 2)) egyenlő 0-val (-eq 0), a szám páros, növeljük a számlálót.',
+        validate(code) {
+          const p = parseBash(code);
+          const { errors, warnings } = commonSyntaxChecks(p, { needLoop: true, needEcho: true });
+          const b = p.body;
+          if (!/\bfor\s+[a-zA-Z_]\w*\s+in\s+["']?\$[@*]["']?/.test(b)) {
+            errors.push('Járd be a paramétereket: for x in "$@"; do');
+          }
+          if (!/%\s*2/.test(b)) {
+            errors.push('Párosság ellenőrzéséhez használd a 2-vel való osztás maradékát: $((x % 2)) -eq 0');
+          }
+          if (!/(-eq\s+0|==\s*0)/.test(b)) {
+            errors.push('Vizsgáld meg, hogy a maradék egyenlő-e 0-val (-eq 0 vagy == 0)!');
+          }
+          if (!hasIncrement(b)) {
+            errors.push('Növeld a számlálót 1-gyel, ha páros a szám!');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 7, category: 'cat2', difficulty: 'Közepes', points: 2, zh: false,
+        title: 'Legnagyobb szám a paraméterek közül',
+        prompt: 'Keresd meg a <span class="code-inline">legnagyobb számot</span> a parancssori paraméterek közül, és írd ki!',
+        hint: 'Állítsd a max kezdőértékét az első paraméterre (max=$1) – így negatív számokra is jól működik! Aztán for x in "$@" és if [ "$x" -gt "$max" ].',
+        solution: '#!/bin/bash\nmax=$1\nfor x in "$@"; do\n  if [ "$x" -gt "$max" ]; then\n    max=$x\n  fi\ndone\necho "$max"',
+        explanation: 'Ha max=$1 a kezdőérték, akkor akkor is helyes eredményt kapunk, ha az összes paraméter negatív szám.',
+        validate(code) {
+          const p = parseBash(code);
+          const { errors, warnings } = commonSyntaxChecks(p, { needLoop: true, needEcho: true });
+          const b = p.body;
+          if (!/\bfor\s+[a-zA-Z_]\w*\s+in\s+["']?\$[@*]["']?/.test(b)) {
+            errors.push('Járd be a paramétereket: for x in "$@"; do');
+          }
+          if (!/(-gt|\(\([^)]*>[^)]*\)\))/.test(b)) {
+            errors.push('Hasonlítsd össze az aktuális számot a maximummal (-gt vagy (( x > max )))!');
+          }
+          if (!/=\s*["']?\$1["']?/.test(b)) {
+            warnings.push('Tipp: érdemes max=$1-ről indítani a maximumot, hogy negatív számokra is biztosan jó legyen!');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 8, category: 'cat2', difficulty: 'Közepes', points: 2, zh: false,
+        title: 'Létező közönséges fájlok a paraméterek között',
+        prompt: 'A script paraméterként fájlneveket kap. Számold meg, hány darab létezik közülük <span class="code-inline">közönséges fájlként</span>!',
+        hint: 'Járd be a paramétereket for f in "$@" ciklussal, és ha [ -f "$f" ] igaz, növeld a számlálót 1-gyel!',
+        solution: '#!/bin/bash\ndb=0\nfor f in "$@"; do\n  if [ -f "$f" ]; then\n    db=$((db + 1))\n  fi\ndone\necho "$db"',
+        explanation: 'A [ -f "$f" ] egyszerre ellenőrzi, hogy létezik-e az adott útvonal, és hogy közönséges fájl-e.',
+        validate(code) {
+          const p = parseBash(code);
+          const { errors, warnings } = commonSyntaxChecks(p, { needLoop: true, needEcho: true });
+          const b = p.body;
+          if (!/\bfor\s+[a-zA-Z_]\w*\s+in\s+["']?\$[@*]["']?/.test(b)) {
+            errors.push('Járd be a paraméterként kapott fájlneveket: for f in "$@"; do');
+          }
+          if (!/-f\s+["']?\$[a-zA-Z_]\w*["']?/.test(b)) {
+            errors.push('Ellenőrizd, hogy létező közönséges fájl-e: if [ -f "$f" ]; then');
+          }
+          if (!hasIncrement(b)) {
+            errors.push('Növeld a számlálót 1-gyel (pl. db=$((db + 1)))!');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+
+      // ---------- 3. KATEGÓRIA: Számlálós for ciklus ----------
+      {
+        id: 9, category: 'cat3', difficulty: 'Könnyű', points: 1, zh: false,
+        title: 'Egész számok összege 1-től $1-ig',
+        prompt: 'Számold ki az egész számok összegét <span class="code-inline">1</span>-től <span class="code-inline">$1</span>-ig számlálós <span class="code-inline">for</span> ciklussal!',
+        hint: 'Használj for ((i=1; i<=$1; i++)); do sum=$((sum + i)); done vagy for i in $(seq 1 "$1"); do ... done ciklust!',
+        solution: '#!/bin/bash\nsum=0\nfor ((i=1; i<=$1; i++)); do\n  sum=$((sum + i))\ndone\necho "$sum"',
+        explanation: 'A C-stílusú for ((i=1; i<=$1; i++)) ciklus közvetlenül kezeli a $1 változót. Figyelem: a {1..$1} NEM működik Bash-ben!',
+        validate(code) {
+          const p = parseBash(code);
+          const { errors, warnings } = commonSyntaxChecks(p, { needLoop: true, needEcho: true });
+          const b = p.body;
+          if (/\{1\.\.\$1\}/.test(b)) {
+            errors.push('A {1..$1} nem működik Bash-ben változóval! Használj for ((i=1; i<=$1; i++)) vagy $(seq 1 "$1") szerkezetet.');
+          }
+          const hasCFor = /for\s*\(\(\s*[a-zA-Z_]\w*\s*=\s*1\s*;\s*[a-zA-Z_]\w*\s*<=\s*["']?\$1["']?\s*;/.test(b);
+          const hasSeq = /\bseq\s+1\s+["']?\$1["']?/.test(b);
+          if (!hasCFor && !hasSeq) {
+            errors.push('Használj 1-től $1-ig futó for ciklust: for ((i=1; i<=$1; i++)) vagy for i in $(seq 1 "$1")!');
+          }
+          if (!hasAddition(b)) {
+            errors.push('Add össze a számokat egy változóban (pl. sum=$((sum + i)))!');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 10, category: 'cat3', difficulty: 'Közepes', points: 2, zh: true,
+        title: '$1 faktoriálisa (1 * 2 * ... * $1)',
+        prompt: 'Számold ki <span class="code-inline">$1</span> faktoriálisát (<span class="code-inline">1 * 2 * ... * $1</span>) <span class="code-inline">for</span> ciklussal!',
+        hint: 'Vigyázz: a kezdőérték 1 legyen (fakt=1), ne 0, különben mindig 0 lesz a szorzat! A ciklusban: fakt=$((fakt * i)).',
+        solution: '#!/bin/bash\nfakt=1\nfor ((i=1; i<=$1; i++)); do\n  fakt=$((fakt * i))\ndone\necho "$fakt"',
+        explanation: 'Szorzásnál az egységelem 1 (fakt=1). A ciklus 1-től $1-ig (vagy 2-től $1-ig) minden számot összeszoroz.',
+        validate(code) {
+          const p = parseBash(code);
+          const { errors, warnings } = commonSyntaxChecks(p, { needLoop: true, needEcho: true });
+          const b = p.body;
+          if (/\{1\.\.\$1\}/.test(b)) {
+            errors.push('A {1..$1} nem működik Bash-ben változóval! Használj for ((i=1; i<=$1; i++)) vagy $(seq 1 "$1") szerkezetet.');
+          }
+          if (/=\s*0\b/.test(b) && !/=\s*1\b/.test(b)) {
+            errors.push('Faktoriálisnál a kezdőérték 1 legyen (pl. fakt=1), különben 0-val szorzol!');
+          }
+          const hasCFor = /for\s*\(\(\s*[a-zA-Z_]\w*\s*=\s*[12]\s*;\s*[a-zA-Z_]\w*\s*<=\s*["']?\$1["']?\s*;/.test(b);
+          const hasSeq = /\bseq\s+[12]\s+["']?\$1["']?/.test(b);
+          if (!hasCFor && !hasSeq) {
+            errors.push('Használj 1-től $1-ig futó for ciklust: for ((i=1; i<=$1; i++)) vagy $(seq 1 "$1")!');
+          }
+          if (!/(\$\(\([^)]*\*[^)]*\)\)|\(\([^)]*(\*=|\*)[^)]*\)\)|\blet\b[^;\n]*\*|\bexpr\b[^;\n]*\\\*)/.test(b)) {
+            errors.push('Szorozd össze a számokat a ciklusban (pl. fakt=$((fakt * i)))!');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 11, category: 'cat3', difficulty: 'Közepes', points: 2, zh: false,
+        title: '$1 és $2 közötti páratlan számok',
+        prompt: 'Írd ki a <span class="code-inline">$1</span> és <span class="code-inline">$2</span> közötti (határokat beleértve) összes <span class="code-inline">páratlan számot</span>, soronként egyet!',
+        hint: 'Lépkedj $1-től $2-ig (for ((i=$1; i<=$2; i++))), és ha $((i % 2)) -ne 0 (vagy -eq 1), írd ki echo "$i"-vel!',
+        solution: '#!/bin/bash\nfor ((i=$1; i<=$2; i++)); do\n  if [ $((i % 2)) -ne 0 ]; then\n    echo "$i"\n  fi\ndone',
+        explanation: 'A $((i % 2)) -ne 0 feltétel minden páratlan számra igaz (negatív páratlanokra is, míg az -eq 1 csak pozitívokra).',
+        validate(code) {
+          const p = parseBash(code);
+          const { errors, warnings } = commonSyntaxChecks(p, { needLoop: true, needEcho: true });
+          const b = p.body;
+          if (/\{\$1\.\.\$2\}/.test(b)) {
+            errors.push('A {$1..$2} nem működik Bash-ben változókkal! Használj for ((i=$1; i<=$2; i++)) vagy $(seq "$1" "$2") szerkezetet.');
+          }
+          const hasCFor = /for\s*\(\(\s*[a-zA-Z_]\w*\s*=\s*["']?\$1["']?\s*;\s*[a-zA-Z_]\w*\s*<=\s*["']?\$2["']?\s*;/.test(b);
+          const hasSeq = /\bseq\s+["']?\$1["']?\s+["']?\$2["']?/.test(b);
+          if (!hasCFor && !hasSeq) {
+            errors.push('A ciklusnak $1-től $2-ig kell futnia: for ((i=$1; i<=$2; i++)) vagy $(seq "$1" "$2")!');
+          }
+          if (!/%\s*2/.test(b) || !/(-ne\s+0|-eq\s+1|!=\s*0|==\s*1)/.test(b)) {
+            errors.push('Ellenőrizd a páratlanságot: if [ $((i % 2)) -ne 0 ]; then (vagy -eq 1)!');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 12, category: 'cat3', difficulty: 'Közepes', points: 2, zh: false,
+        title: '$1 darab üres fájl létrehozása',
+        prompt: 'Hozz létre <span class="code-inline">$1</span> darab üres fájlt az aktuális mappában <span class="code-inline">fajl1.txt</span>, <span class="code-inline">fajl2.txt</span>, ..., <span class="code-inline">fajlN.txt</span> néven!',
+        hint: 'Üres fájlt a touch paranccsal hozunk létre: touch "fajl$i.txt" a 1-től $1-ig futó ciklusban.',
+        solution: '#!/bin/bash\nfor ((i=1; i<=$1; i++)); do\n  touch "fajl$i.txt"\ndone',
+        explanation: 'A touch parancs létrehoz egy üres fájlt, ha még nem létezik. A "fajl$i.txt" (vagy "fajl${i}.txt") behelyettesíti az aktuális sorszámot.',
+        validate(code) {
+          const p = parseBash(code);
+          const { errors, warnings } = commonSyntaxChecks(p, { needLoop: true, needEcho: false });
+          const b = p.body;
+          if (/\{1\.\.\$1\}/.test(b)) {
+            errors.push('A {1..$1} nem működik Bash-ben változóval! Használj for ((i=1; i<=$1; i++)) vagy $(seq 1 "$1") szerkezetet.');
+          }
+          const hasCFor = /for\s*\(\(\s*[a-zA-Z_]\w*\s*=\s*1\s*;\s*[a-zA-Z_]\w*\s*<=\s*["']?\$1["']?\s*;/.test(b);
+          const hasSeq = /\bseq\s+1\s+["']?\$1["']?/.test(b);
+          if (!hasCFor && !hasSeq) {
+            errors.push('Használj 1-től $1-ig futó for ciklust!');
+          }
+          if (!/\btouch\b/.test(b) && !/>\s*["']?fajl/.test(b)) {
+            errors.push('Használd a touch parancsot az üres fájlok létrehozásához!');
+          }
+          if (!/fajl(\$\{?[a-zA-Z_]\w*\}?)\.txt/.test(b)) {
+            errors.push('A fájlnévnek fajl$i.txt (vagy fajl${i}.txt) formátumúnak kell lennie!');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+
+      // ---------- 4. KATEGÓRIA: Fájl sorainak beolvasása (while read) ----------
+      {
+        id: 13, category: 'cat4', difficulty: 'Könnyű', points: 1, zh: false,
+        title: 'Fájl sorainak száma while read-del',
+        prompt: 'Számold meg a <span class="code-inline">$1</span> fájl sorainak számát <span class="code-inline">while read</span> ciklussal!',
+        hint: 'db=0, majd while read sor; do db=$((db + 1)); done < "$1", a végén echo "$db".',
+        solution: '#!/bin/bash\ndb=0\nwhile read sor; do\n  db=$((db + 1))\ndone < "$1"\necho "$db"',
+        explanation: 'A done < "$1" átirányítja a fájlt a while ciklus bemenetére. Minden sor beolvasásakor növeljük a számlálót.',
+        validate(code) {
+          const p = parseBash(code);
+          const { errors, warnings } = commonSyntaxChecks(p, { needLoop: true, needEcho: true });
+          const b = p.body;
+          if (!/\bwhile\b.*\bread\b/.test(b)) {
+            errors.push('Használj while read ciklust a sorok beolvasásához!');
+          }
+          const hasRedir = /\bdone\s*<\s*["']?\$1["']?/.test(b);
+          const hasPipe = /\bcat\s+["']?\$1["']?\s*\|\s*while\b/.test(b);
+          if (!hasRedir && !hasPipe) {
+            errors.push('Add meg a "$1" fájlt bemenetként a ciklus végén: done < "$1"');
+          } else if (hasPipe) {
+            warnings.push('Subshell buktató! A "cat "$1" | while read" külön alfolyamatban fut, így a cikluson kívül a változó 0 maradhat! Használj inkább "done < "$1"" átirányítást!');
+          }
+          if (!hasIncrement(b)) {
+            errors.push('Növeld a számlálót 1-gyel minden sorban (pl. db=$((db + 1)))!');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 14, category: 'cat4', difficulty: 'Közepes', points: 2, zh: true,
+        title: 'Fájl soraiban lévő számok összege',
+        prompt: 'A <span class="code-inline">$1</span> fájl minden sorában egy egész szám áll. Add össze ezeket a számokat <span class="code-inline">while read</span> ciklussal!',
+        hint: 'sum=0, majd while read szam; do sum=$((sum + szam)); done < "$1", végül echo "$sum".',
+        solution: '#!/bin/bash\nsum=0\nwhile read szam; do\n  sum=$((sum + szam))\ndone < "$1"\necho "$sum"',
+        explanation: 'Nagyon gyakori ZH feladat! A while read soronként beolvassa a számot a változóba, mi pedig hozzáadjuk a sum-hoz.',
+        validate(code) {
+          const p = parseBash(code);
+          const { errors, warnings } = commonSyntaxChecks(p, { needLoop: true, needEcho: true });
+          const b = p.body;
+          if (!/\bwhile\b.*\bread\b/.test(b)) {
+            errors.push('Használj while read ciklust!');
+          }
+          const hasRedir = /\bdone\s*<\s*["']?\$1["']?/.test(b);
+          const hasPipe = /\bcat\s+["']?\$1["']?\s*\|\s*while\b/.test(b);
+          if (!hasRedir && !hasPipe) {
+            errors.push('Irányítsd át a "$1" fájlt a ciklus végén: done < "$1"');
+          } else if (hasPipe) {
+            warnings.push('Figyelem (subshell buktató): a "cat "$1" | while read" miatt a sum a ciklus után elveszhet! A biztos megoldás: done < "$1".');
+          }
+          if (!hasAddition(b)) {
+            errors.push('Add hozzá a beolvasott számot az összeghez (pl. sum=$((sum + szam)))!');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 15, category: 'cat4', difficulty: 'Közepes', points: 2, zh: false,
+        title: '$2-nél nagyobb számok darabszáma fájlban',
+        prompt: 'A <span class="code-inline">$1</span> fájl minden sorában egy szám áll. Számold meg, hány olyan szám van benne, amely <span class="code-inline">szigorúan nagyobb</span>, mint <span class="code-inline">$2</span>!',
+        hint: 'A while read szam ciklusban vizsgáld meg: if [ "$szam" -gt "$2" ]; then db=$((db + 1)); fi',
+        solution: '#!/bin/bash\ndb=0\nwhile read szam; do\n  if [ "$szam" -gt "$2" ]; then\n    db=$((db + 1))\n  fi\ndone < "$1"\necho "$db"',
+        explanation: 'A -gt (greater than) a szigorúan nagyobb összehasonlítás. A $2 a második parancssori paraméter.',
+        validate(code) {
+          const p = parseBash(code);
+          const { errors, warnings } = commonSyntaxChecks(p, { needLoop: true, needEcho: true });
+          const b = p.body;
+          if (!/\bwhile\b.*\bread\b/.test(b)) {
+            errors.push('Használj while read ciklust!');
+          }
+          if (!/\bdone\s*<\s*["']?\$1["']?/.test(b) && !/\bcat\s+["']?\$1["']?\s*\|\s*while\b/.test(b)) {
+            errors.push('Add meg a "$1" fájlt a ciklusnak (done < "$1")!');
+          }
+          if (!/\$2/.test(b) || !/(-gt|\(\([^)]*>[^)]*\)\))/.test(b)) {
+            errors.push('Hasonlítsd össze a beolvasott számot a $2 paraméterrel (-gt "$2")!');
+          }
+          if (!hasIncrement(b)) {
+            errors.push('Növeld a számlálót 1-gyel, ha a feltétel igaz!');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 16, category: 'cat4', difficulty: 'Közepes', points: 2, zh: false,
+        title: 'Nem üres sorok darabszáma',
+        prompt: 'Számold meg a <span class="code-inline">$1</span> fájlban a <span class="code-inline">nem üres sorok</span> darabszámát <span class="code-inline">while read</span> ciklussal!',
+        hint: 'A [ -n "$sor" ] feltétel igaz, ha a sor nem üres (alternatíva: [ ! -z "$sor" ] vagy [ "$sor" != "" ]).',
+        solution: '#!/bin/bash\ndb=0\nwhile read sor; do\n  if [ -n "$sor" ]; then\n    db=$((db + 1))\n  fi\ndone < "$1"\necho "$db"',
+        explanation: 'A -n (non-zero length) azt ellenőrzi, hogy a szöveg hossza nagyobb-e 0-nál. Az idézőjel a "$sor" körül itt kötelező!',
+        validate(code) {
+          const p = parseBash(code);
+          const { errors, warnings } = commonSyntaxChecks(p, { needLoop: true, needEcho: true });
+          const b = p.body;
+          if (!/\bwhile\b.*\bread\b/.test(b)) {
+            errors.push('Használj while read ciklust!');
+          }
+          if (!/\bdone\s*<\s*["']?\$1["']?/.test(b) && !/\bcat\s+["']?\$1["']?\s*\|\s*while\b/.test(b)) {
+            errors.push('Add meg a "$1" fájlt a ciklus végén: done < "$1"');
+          }
+          if (!/(-n\s+["']?\$|!\s*-z\s+["']?\$|!=\s*""|!=\s*'')/.test(b)) {
+            errors.push('Ellenőrizd, hogy nem üres-e a sor: if [ -n "$sor" ]; then');
+          }
+          if (!hasIncrement(b)) {
+            errors.push('Növeld a számlálót 1-gyel!');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+
+      // ---------- 5. KATEGÓRIA: Feltételes while ciklusok (shift, read, visszaszámlálás) ----------
+      {
+        id: 17, category: 'cat5', difficulty: 'Könnyű', points: 1, zh: false,
+        title: 'Visszaszámlálás $1-től 1-ig',
+        prompt: 'Írj visszaszámlálást <span class="code-inline">$1</span>-től <span class="code-inline">1</span>-ig <span class="code-inline">while</span> ciklussal (soronként egy szám)!',
+        hint: 'i=$1, majd while [ "$i" -ge 1 ]; do echo "$i"; i=$((i - 1)); done',
+        solution: '#!/bin/bash\ni=$1\nwhile [ "$i" -ge 1 ]; do\n  echo "$i"\n  i=$((i - 1))\ndone',
+        explanation: 'A -ge 1 jelentése "nagyobb vagy egyenlő 1". Minden lépésben kiírjuk a számot, majd 1-gyel csökkentjük.',
+        validate(code) {
+          const p = parseBash(code);
+          const { errors, warnings } = commonSyntaxChecks(p, { needLoop: true, needEcho: true });
+          const b = p.body;
+          if (!/\bwhile\b/.test(b)) errors.push('Használj while ciklust!');
+          if (!/\$1/.test(b)) errors.push('Indítsd a visszaszámlálást a $1 paramétertől (pl. i=$1)!');
+          if (!/(-ge\s+1|-gt\s+0|>=\s*1|>\s*0)/.test(b)) {
+            errors.push('A while feltétele legyen [ "$i" -ge 1 ] (vagy -gt 0)!');
+          }
+          if (!/(\$\(\([^)]*-\s*1\s*\)\)|\(\([^)]*(--|-=\s*1|-\s*1)[^)]*\)\)|\blet\b[^;\n]*(--|-\s*1)|\bexpr\b[^;\n]*-\s*1)/.test(b)) {
+            errors.push('Csökkentsd a változót 1-gyel a ciklusban (pl. i=$((i - 1))), különben végtelen ciklus lesz!');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 18, category: 'cat5', difficulty: 'Közepes', points: 2, zh: false,
+        title: 'Billentyűzetről olvasás 0 végjelig',
+        prompt: 'Olvass be számokat a billentyűzetről (<span class="code-inline">while read</span>), amíg a felhasználó <span class="code-inline">0</span>-t nem ír be, majd írd ki a beírt számok összegét!',
+        hint: 'while read x; do if [ "$x" -eq 0 ]; then break; fi; sum=$((sum + x)); done — majd echo "$sum".',
+        solution: '#!/bin/bash\nsum=0\nwhile read x; do\n  if [ "$x" -eq 0 ]; then\n    break\n  fi\n  sum=$((sum + x))\ndone\necho "$sum"',
+        explanation: 'A break parancs azonnal kilép a while ciklusból, amint a felhasználó 0-t gépel be.',
+        validate(code) {
+          const p = parseBash(code);
+          const { errors, warnings } = commonSyntaxChecks(p, { needLoop: true, needEcho: true });
+          const b = p.body;
+          if (!/\bwhile\b/.test(b) || !/\bread\b/.test(b)) {
+            errors.push('Használj while és read parancsot a billentyűzetről való beolvasáshoz!');
+          }
+          if (!/(-eq\s+0|-ne\s+0|==\s*0|!=\s*0|=\s*["']?0["']?)/.test(b)) {
+            errors.push('Ellenőrizd a 0 végjelet (pl. if [ "$x" -eq 0 ]; then break; fi vagy while [ "$x" -ne 0 ])!');
+          }
+          if (!hasAddition(b)) {
+            errors.push('Add össze a beolvasott számokat (pl. sum=$((sum + x)))!');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 19, category: 'cat5', difficulty: 'Közepes', points: 2, zh: true,
+        title: 'Paraméterek összege while + shift-tel',
+        prompt: 'Add össze az összes parancssori paramétert <span class="code-inline">while</span> ciklus és <span class="code-inline">shift</span> használatával!',
+        hint: 'Amíg van még paraméter (while [ $# -gt 0 ]), add hozzá $1-et a sum-hoz, majd hívd meg a shift parancsot!',
+        solution: '#!/bin/bash\nsum=0\nwhile [ $# -gt 0 ]; do\n  sum=$((sum + $1))\n  shift\ndone\necho "$sum"',
+        explanation: 'A shift eggyel balra tolja a paramétereket ($2 lesz az új $1, $# csökken 1-gyel). Amikor $# eléri a 0-t, a ciklus leáll.',
+        validate(code) {
+          const p = parseBash(code);
+          const { errors, warnings } = commonSyntaxChecks(p, { needLoop: true, needEcho: true });
+          const b = p.body;
+          if (!/\bwhile\b/.test(b)) errors.push('Használj while ciklust!');
+          if (!/\$#/.test(b)) errors.push('A feltételben használd a $# változót (pl. while [ $# -gt 0 ])!');
+          if (!/\bshift\b/.test(b)) errors.push('Hiányzik a shift parancs a ciklusból! Nélküle végtelen ciklus lesz.');
+          if (!hasAddition(b) || !/\$1/.test(b)) {
+            errors.push('Add hozzá az aktuális $1 paramétert az összeghez (pl. sum=$((sum + $1)))!');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 20, category: 'cat5', difficulty: 'Nehéz', points: 2, zh: false,
+        title: 'Szavak beolvasása "vege"-ig',
+        prompt: 'Olvass be sorokat/szavakat a billentyűzetről, amíg a felhasználó a <span class="code-inline">"vege"</span> szót nem írja be, majd írd ki, hány darab szót írt be (a <span class="code-inline">"vege"</span> nélkül)!',
+        hint: 'while read szo; do if [ "$szo" = "vege" ]; then break; fi; db=$((db + 1)); done — majd echo "$db".',
+        solution: '#!/bin/bash\ndb=0\nwhile read szo; do\n  if [ "$szo" = "vege" ]; then\n    break\n  fi\n  db=$((db + 1))\ndone\necho "$db"',
+        explanation: 'Mivel a break a számláló növelése ELŐTT van, a "vege" szót már nem számolja bele az eredménybe.',
+        validate(code) {
+          const p = parseBash(code);
+          const { errors, warnings } = commonSyntaxChecks(p, { needLoop: true, needEcho: true });
+          const b = p.body;
+          if (!/\bwhile\b/.test(b) || !/\bread\b/.test(b)) {
+            errors.push('Használj while és read parancsot!');
+          }
+          if (!/vege/.test(b)) {
+            errors.push('Ellenőrizd a "vege" végjelet (pl. if [ "$szo" = "vege" ]; then break; fi)!');
+          }
+          if (!hasIncrement(b)) {
+            errors.push('Növeld a számlálót 1-gyel minden beolvasott szónál (pl. db=$((db + 1)))!');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      }
+    ];
+
+    // ==================== ÁLLAPOT & LOCALSTORAGE ====================
+    const STORAGE_KEY = 'bash_ciklusok_zh_v1';
+    let state = {
+      currentCategory: 'all',
+      currentTaskId: 1,
+      showTemplate: true,
+      answers: {},
+      status: {},
+      celebratedCats: {}
+    };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) state = { ...state, ...JSON.parse(saved) };
+      } catch (e) { console.warn(e); }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { console.warn(e); }
+    }
+
+    // ==================== RENDERELÉS ====================
+    function getCatStats(catId) {
+      const list = TASKS.filter(t => t.category === catId);
+      const solved = list.filter(t => state.status[t.id] === 'solved').length;
+      return { solved, total: list.length };
+    }
+
+    function renderHeaderStats() {
+      const totalTasks = TASKS.length;
+      const solvedTasks = TASKS.filter(t => state.status[t.id] === 'solved');
+      const totalPoints = TASKS.reduce((s, t) => s + t.points, 0);
+      const earnedPoints = solvedTasks.reduce((s, t) => s + t.points, 0);
+
+      const pct = Math.round((solvedTasks.length / totalTasks) * 100);
+      document.getElementById('progressText').textContent = `${solvedTasks.length} / ${totalTasks} megoldva`;
+      document.getElementById('progressBar').style.width = `${pct}%`;
+      document.getElementById('scoreText').textContent = `${earnedPoints} / ${totalPoints} p`;
+
+      const completedBlocks = CATEGORIES.slice(1).filter(c => {
+        const st = getCatStats(c.id);
+        return st.solved === st.total;
+      }).length;
+      document.getElementById('blocksText').textContent = `${completedBlocks} / 5`;
+    }
+
+    function renderCategoryTabs() {
+      const container = document.getElementById('categoryTabs');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const active = state.currentCategory === cat.id;
+        let badge = '';
+        if (cat.id !== 'all') {
+          const st = getCatStats(cat.id);
+          const done = st.solved === st.total;
+          badge = `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-mono ${done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-900/80 text-slate-400'}">${done ? '✓ 4/4' : `${st.solved}/4`}</span>`;
+        }
+        return `
+          <button
+            onclick="selectCategory('${cat.id}')"
+            class="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold transition border flex items-center ${
+              active
+                ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50 shadow-sm'
+                : 'bg-slate-800/60 text-slate-400 border-slate-800 hover:text-slate-200 hover:bg-slate-800'
+            }"
+          >${cat.short}${badge}</button>
+        `;
+      }).join('');
+    }
+
+    function getFilteredTasks() {
+      if (state.currentCategory === 'all') return TASKS;
+      return TASKS.filter(t => t.category === state.currentCategory);
+    }
+
+    function renderTaskList() {
+      const filtered = getFilteredTasks();
+      document.getElementById('filteredCount').textContent = filtered.length;
+
+      const catsToShow = state.currentCategory === 'all'
+        ? CATEGORIES.slice(1)
+        : CATEGORIES.filter(c => c.id === state.currentCategory);
+
+      const listEl = document.getElementById('taskList');
+      listEl.innerHTML = catsToShow.map(cat => {
+        const catTasks = TASKS.filter(t => t.category === cat.id);
+        const st = getCatStats(cat.id);
+        const pct = Math.round((st.solved / st.total) * 100);
+        return `
+          <div class="bg-slate-900/50 border border-slate-800/80 rounded-xl p-2.5">
+            <div class="flex items-center justify-between text-[11px] font-semibold text-slate-300 mb-1.5 px-1">
+              <span class="truncate">${cat.short}</span>
+              <span class="font-mono ${st.solved === st.total ? 'text-emerald-400' : 'text-slate-400'}">${st.solved}/${st.total}</span>
+            </div>
+            <div class="w-full h-1 bg-slate-800 rounded-full overflow-hidden mb-2">
+              <div class="h-full bg-emerald-400 transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+            <div class="space-y-1">
+              ${catTasks.map(task => {
+                const isCurrent = task.id === state.currentTaskId;
+                const status = state.status[task.id];
+                let icon = `<span class="w-5 h-5 rounded-full border border-slate-700 text-slate-500 text-[10px] flex items-center justify-center font-mono">${String(task.id).padStart(2, '0')}</span>`;
+                if (status === 'solved') icon = `<span class="w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-500/50 text-emerald-400 text-xs flex items-center justify-center">✓</span>`;
+                else if (status === 'attempted') icon = `<span class="w-5 h-5 rounded-full bg-rose-500/20 border border-rose-500/50 text-rose-400 text-xs flex items-center justify-center">✕</span>`;
+
+                return `
+                  <button
+                    onclick="selectTask(${task.id})"
+                    class="w-full text-left px-2.5 py-2 rounded-lg border transition flex items-center gap-2 ${
+                      isCurrent
+                        ? 'bg-cyan-500/15 border-cyan-500/50 text-white'
+                        : 'bg-slate-950/40 border-transparent text-slate-300 hover:bg-slate-800/70'
+                    }"
+                  >
+                    <div class="shrink-0">${icon}</div>
+                    <div class="min-w-0 flex-1">
+                      <div class="text-xs font-medium truncate">${task.title}</div>
+                      <div class="text-[10px] text-slate-400">${task.difficulty}${task.zh ? ' • ★ ZH' : ''}</div>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTemplateBox(task) {
+      const cat = CATEGORIES.find(c => c.id === task.category);
+      document.getElementById('templateCatName').textContent = cat.short;
+      document.getElementById('templateDesc').textContent = cat.desc;
+      document.getElementById('templateCode').textContent = cat.template;
+
+      const content = document.getElementById('templateContent');
+      const label = document.getElementById('templateToggleLabel');
+      if (state.showTemplate) {
+        content.classList.remove('hidden');
+        label.textContent = 'Elrejtés ▲';
+      } else {
+        content.classList.add('hidden');
+        label.textContent = 'Mutatás ▼';
+      }
+    }
+
+    function renderCurrentTask() {
+      const task = TASKS.find(t => t.id === state.currentTaskId) || TASKS[0];
+      state.currentTaskId = task.id;
+      const cat = CATEGORIES.find(c => c.id === task.category);
+
+      renderTemplateBox(task);
+
+      document.getElementById('taskNumberBadge').textContent = String(task.id).padStart(2, '0');
+      document.getElementById('taskCategoryBadge').textContent = cat.short;
+      document.getElementById('taskPointsBadge').textContent = `• ${task.points} pont`;
+
+      const diffBadge = document.getElementById('taskDifficultyBadge');
+      diffBadge.textContent = task.difficulty;
+      diffBadge.className = 'px-2.5 py-1 rounded-md text-xs font-semibold border ' + (
+        task.difficulty === 'Könnyű' ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' :
+        task.difficulty === 'Közepes' ? 'bg-amber-500/10 text-amber-300 border-amber-500/30' :
+        'bg-rose-500/10 text-rose-300 border-rose-500/30'
+      );
+
+      document.getElementById('taskZhBadge').classList.toggle('hidden', !task.zh);
+
+      const statusBadge = document.getElementById('taskStatusBadge');
+      const st = state.status[task.id];
+      if (st === 'solved') {
+        statusBadge.textContent = '✓ Megoldva';
+        statusBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40';
+      } else if (st === 'attempted') {
+        statusBadge.textContent = '✕ Javításra vár';
+        statusBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/40';
+      } else {
+        statusBadge.className = 'hidden';
+      }
+
+      document.getElementById('taskPrompt').innerHTML = task.prompt;
+      const editor = document.getElementById('codeEditor');
+      editor.value = state.answers[task.id] !== undefined ? state.answers[task.id] : '#!/bin/bash\n';
+
+      document.getElementById('feedbackBox').classList.add('hidden');
+      document.getElementById('hintBox').classList.add('hidden');
+      document.getElementById('solutionBox').classList.add('hidden');
+
+      renderCategoryTabs();
+      renderTaskList();
+      renderHeaderStats();
+    }
+
+    // ==================== INTERAKCIÓK ====================
+    function toggleTemplateBox() {
+      state.showTemplate = !state.showTemplate;
+      saveState();
+      const task = TASKS.find(t => t.id === state.currentTaskId);
+      renderTemplateBox(task);
+    }
+
+    function selectCategory(catId) {
+      state.currentCategory = catId;
+      const filtered = getFilteredTasks();
+      if (!filtered.some(t => t.id === state.currentTaskId) && filtered.length > 0) {
+        state.currentTaskId = filtered[0].id;
+      }
+      saveState();
+      renderCurrentTask();
+    }
+
+    function selectTask(taskId) {
+      state.currentTaskId = taskId;
+      saveState();
+      renderCurrentTask();
+    }
+
+    function nextTask() {
+      const filtered = getFilteredTasks();
+      const idx = filtered.findIndex(t => t.id === state.currentTaskId);
+      const next = filtered[(idx + 1) % filtered.length];
+      if (next) selectTask(next.id);
+    }
+
+    function prevTask() {
+      const filtered = getFilteredTasks();
+      const idx = filtered.findIndex(t => t.id === state.currentTaskId);
+      const prev = filtered[(idx - 1 + filtered.length) % filtered.length];
+      if (prev) selectTask(prev.id);
+    }
+
+    function resetEditor() {
+      const editor = document.getElementById('codeEditor');
+      editor.value = '#!/bin/bash\n';
+      state.answers[state.currentTaskId] = editor.value;
+      saveState();
+      editor.focus();
+    }
+
+    function checkSolution() {
+      const task = TASKS.find(t => t.id === state.currentTaskId);
+      const code = document.getElementById('codeEditor').value;
+      state.answers[task.id] = code;
+
+      const result = task.validate(code);
+      const fb = document.getElementById('feedbackBox');
+      fb.classList.remove('hidden');
+
+      if (result.ok) {
+        state.status[task.id] = 'solved';
+        fb.className = 'mt-5 rounded-xl p-4 border text-sm bg-emerald-500/10 border-emerald-500/40 text-emerald-200 animate-pop';
+        let html = '<div class="font-bold text-emerald-300 text-base mb-1">🎉 Helyes megoldás!</div>';
+        html += '<p class="text-emerald-200/90">Szuper! Ez a Bash script hibátlanul megfelel a ZH követelményeknek.</p>';
+        if (result.warnings.length > 0) {
+          html += '<ul class="mt-2 list-disc list-inside text-amber-300 text-xs space-y-1">' +
+            result.warnings.map(w => `<li><strong>Megjegyzés:</strong> ${w}</li>`).join('') + '</ul>';
+        }
+        fb.innerHTML = html;
+
+        // Kategória teljesítés ellenőrzése (ünneplés!)
+        const catSt = getCatStats(task.category);
+        if (catSt.solved === catSt.total && !state.celebratedCats[task.category]) {
+          state.celebratedCats[task.category] = true;
+          const catObj = CATEGORIES.find(c => c.id === task.category);
+          document.getElementById('celebrationTitle').textContent = `🏆 Kész a teljes blokk: ${catObj.short}!`;
+          document.getElementById('celebrationBanner').classList.remove('hidden');
+        }
+      } else {
+        if (state.status[task.id] !== 'solved') state.status[task.id] = 'attempted';
+        fb.className = 'mt-5 rounded-xl p-4 border text-sm bg-rose-500/10 border-rose-500/40 text-rose-200';
+        let html = '<div class="font-bold text-rose-300 text-base mb-2">⚠️ Még van benne egy kis hiba:</div>';
+        html += '<ul class="list-disc list-inside space-y-1.5 text-rose-200">' +
+          result.errors.map(e => `<li>${e}</li>`).join('') + '</ul>';
+        if (result.warnings.length > 0) {
+          html += '<ul class="mt-2 list-disc list-inside text-amber-300 text-xs space-y-1">' +
+            result.warnings.map(w => `<li>${w}</li>`).join('') + '</ul>';
+        }
+        fb.innerHTML = html;
+      }
+
+      saveState();
+      renderCategoryTabs();
+      renderTaskList();
+      renderHeaderStats();
+
+      const statusBadge = document.getElementById('taskStatusBadge');
+      if (state.status[task.id] === 'solved') {
+        statusBadge.textContent = '✓ Megoldva';
+        statusBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40';
+      } else {
+        statusBadge.textContent = '✕ Javításra vár';
+        statusBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/40';
+      }
+    }
+
+    function toggleHint() {
+      const task = TASKS.find(t => t.id === state.currentTaskId);
+      const box = document.getElementById('hintBox');
+      if (box.classList.contains('hidden')) {
+        box.innerHTML = `<strong class="text-amber-300">💡 Tipp:</strong> ${task.hint}`;
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function toggleSolution() {
+      const task = TASKS.find(t => t.id === state.currentTaskId);
+      const box = document.getElementById('solutionBox');
+      if (box.classList.contains('hidden')) {
+        document.getElementById('solutionCode').textContent = task.solution;
+        document.getElementById('solutionExplanation').textContent = task.explanation;
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function insertSampleToEditor() {
+      const task = TASKS.find(t => t.id === state.currentTaskId);
+      const editor = document.getElementById('codeEditor');
+      editor.value = task.solution;
+      state.answers[task.id] = task.solution;
+      saveState();
+      editor.focus();
+    }
+
+    function copySampleSolution() {
+      const text = document.getElementById('solutionCode').textContent;
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      const btn = document.getElementById('copySolBtn');
+      btn.textContent = 'Másolva ✓';
+      setTimeout(() => { btn.textContent = 'Vágólapra'; }, 1500);
+    }
+
+    // ==================== MODÁLOK ====================
+    function openCheatSheet() { document.getElementById('cheatSheetModal').classList.remove('hidden'); }
+    function closeCheatSheet() { document.getElementById('cheatSheetModal').classList.add('hidden'); }
+    function openResetModal() { document.getElementById('resetModal').classList.remove('hidden'); }
+    function closeResetModal() { document.getElementById('resetModal').classList.add('hidden'); }
+
+    function confirmResetProgress() {
+      state.answers = {};
+      state.status = {};
+      state.celebratedCats = {};
+      saveState();
+      closeResetModal();
+      document.getElementById('celebrationBanner').classList.add('hidden');
+      renderCurrentTask();
+    }
+
+    // ==================== KÓDSZERKESZTŐ ESEMÉNYEK ====================
+    const editorEl = document.getElementById('codeEditor');
+    editorEl.addEventListener('input', () => {
+      state.answers[state.currentTaskId] = editorEl.value;
+      saveState();
+    });
+
+    editorEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const start = editorEl.selectionStart;
+        const end = editorEl.selectionEnd;
+        editorEl.value = editorEl.value.substring(0, start) + '  ' + editorEl.value.substring(end);
+        editorEl.selectionStart = editorEl.selectionEnd = start + 2;
+        state.answers[state.currentTaskId] = editorEl.value;
+        saveState();
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        checkSolution();
+      }
+    });
+
+    // ==================== INICIALIZÁLÁS ====================
+    loadState();
+    renderCurrentTask();
+  </script>
+</body>
+</html>

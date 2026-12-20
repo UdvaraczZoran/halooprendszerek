@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="hu" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pam_limits ZH Gyakorló • 20 feladat</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', '"Fira Code"', 'monospace'],
+          },
+          colors: {
+            bgDeep: '#0b1120',
+            bgCard: '#111827',
+            borderSubtle: '#1f2937',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b1120;
+      color: #e5e7eb;
+    }
+    code.inline-code {
+      font-family: 'JetBrains Mono', monospace;
+      background-color: #1e293b;
+      color: #38bdf8;
+      padding: 0.12rem 0.4rem;
+      border-radius: 0.375rem;
+      font-size: 0.875em;
+      border: 1px solid #334155;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b1120;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1f2937;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #374151;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200 pb-28">
+
+  <!-- Sticky Top Header -->
+  <header class="sticky top-0 z-40 bg-[#0b1120]/90 backdrop-blur-md border-b border-[#1f2937]">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand & Title -->
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400 font-mono font-bold text-sm">
+            LM
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold text-slate-100 tracking-tight">
+              pam_limits ZH Gyakorló <span class="text-sky-400">• 20 feladat</span>
+            </h1>
+            <p class="text-xs text-slate-400 font-mono">/etc/security/limits.conf &amp; PAM</p>
+          </div>
+        </div>
+
+        <!-- Controls: View Mode + Cheat Sheet -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-lg bg-[#111827] p-1 border border-[#1f2937]">
+            <button id="btnViewAll" type="button" class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors bg-sky-500/20 text-sky-300 border border-sky-500/30">
+              Összes feladat
+            </button>
+            <button id="btnViewSingle" type="button" class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors text-slate-400 hover:text-slate-200">
+              Egyesével mód
+            </button>
+          </div>
+
+          <button id="btnOpenPuska" type="button" class="px-3 py-2 text-xs font-semibold rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 transition-colors flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            Szintaxis Puska
+          </button>
+        </div>
+      </div>
+
+      <!-- Score & Progress Bar -->
+      <div class="flex items-center gap-4">
+        <div class="flex-1 h-2.5 bg-[#111827] rounded-full overflow-hidden border border-[#1f2937]">
+          <div id="progressBar" class="h-full bg-gradient-to-r from-sky-500 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0 font-mono text-xs sm:text-sm">
+          <span id="scoreText" class="font-bold text-emerald-400">0 / 20 pont</span>
+          <span id="percentText" class="text-slate-400">(0%)</span>
+        </div>
+      </div>
+
+      <!-- Active Filter Banner (shown when retrying wrong answers) -->
+      <div id="filterBanner" class="hidden items-center justify-between gap-2 bg-rose-500/10 border border-rose-500/30 text-rose-200 px-3 py-2 rounded-lg text-xs">
+        <span>Szűrt mód: csak a korábban hibás (0 pontos) feladatok látszanak.</span>
+        <button id="btnClearFilter" type="button" class="underline font-semibold text-rose-300 hover:text-white">Összes mutatása</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-4 pt-6">
+    <!-- Single Mode Navigation Bar -->
+    <div id="singleNav" class="hidden mb-6 bg-[#111827] border border-[#1f2937] rounded-xl p-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <button id="btnPrevQ" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#1f2937] hover:bg-slate-700 text-slate-200 disabled:opacity-40 transition-colors">
+          ← Előző feladat
+        </button>
+        <span id="singleCounter" class="font-mono text-xs text-slate-300 font-semibold">1 / 20</span>
+        <button id="btnNextQ" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#1f2937] hover:bg-slate-700 text-slate-200 disabled:opacity-40 transition-colors">
+          Következő feladat →
+        </button>
+      </div>
+      <div id="singleJumpGrid" class="flex flex-wrap gap-1.5 justify-center"></div>
+    </div>
+
+    <!-- Questions Container -->
+    <div id="questionsContainer" class="space-y-5"></div>
+  </main>
+
+  <!-- Fixed Bottom Action Bar -->
+  <footer class="fixed bottom-0 inset-x-0 z-30 bg-[#0b1120]/95 backdrop-blur-md border-t border-[#1f2937]">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnEvaluateAll" type="button" class="px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition-colors shadow-lg shadow-sky-500/15">
+          Teljes teszt kiértékelése
+        </button>
+        <button id="btnRetryWrong" type="button" class="px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition-colors">
+          Hibásak újrapróbálása
+        </button>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="toastMsg" class="text-xs text-sky-300 font-medium hidden sm:inline"></span>
+        <button id="btnResetAll" type="button" class="px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 transition-colors">
+          Teszt nullázása
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Szintaxis Puska Modal -->
+  <div id="puskaModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-[#111827] border border-[#1f2937] rounded-2xl max-w-3xl w-full max-h-[88vh] overflow-y-auto shadow-2xl">
+      <div class="sticky top-0 bg-[#111827] border-b border-[#1f2937] px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-amber-400 font-mono font-bold text-sm">[PUSKA]</span>
+          <h2 class="text-base font-bold text-slate-100">pam_limits (/etc/security/limits.conf) Szintaxis</h2>
+        </div>
+        <button id="btnClosePuska" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#1f2937] transition-colors" aria-label="Bezárás">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-5 text-sm text-slate-300">
+        <!-- 4 Columns -->
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400 mb-2">1. Kötelező 4 oszlopos sorrend</h3>
+          <div class="bg-[#0b1120] border border-[#1f2937] rounded-xl p-3 font-mono text-xs sm:text-sm text-emerald-300 overflow-x-auto">
+            &lt;domain&gt; &nbsp;&nbsp; &lt;type&gt; &nbsp;&nbsp; &lt;item&gt; &nbsp;&nbsp; &lt;value&gt;
+          </div>
+          <p class="text-xs text-amber-300 mt-2">
+            Figyelem: a <code class="inline-code">soft</code> / <code class="inline-code">hard</code> / <code class="inline-code">-</code> MINDIG a 2. oszlop, az erőforrás (<code class="inline-code">cpu</code>, <code class="inline-code">fsize</code>, stb.) pedig a 3. oszlop!
+          </p>
+        </div>
+
+        <!-- Domain & Type -->
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div class="bg-[#0b1120] border border-[#1f2937] rounded-xl p-3.5">
+            <h4 class="text-xs font-bold text-sky-400 mb-2">&lt;domain&gt; (Kinek?)</h4>
+            <ul class="space-y-1 text-xs">
+              <li><code class="inline-code">user</code> – konkrét felhasználó</li>
+              <li><code class="inline-code">@csoport</code> – csoport minden tagja külön-külön</li>
+              <li><code class="inline-code">%csoport</code> – csoport tagjai együttesen (csak <code class="inline-code">maxlogins</code>)</li>
+              <li><code class="inline-code">*</code> – mindenki, <strong>KIVÉVE a root-ot!</strong></li>
+              <li><code class="inline-code">root</code> – kifejezetten a root felhasználó</li>
+            </ul>
+          </div>
+          <div class="bg-[#0b1120] border border-[#1f2937] rounded-xl p-3.5">
+            <h4 class="text-xs font-bold text-sky-400 mb-2">&lt;type&gt; (Milyen korlát?)</h4>
+            <ul class="space-y-1 text-xs">
+              <li><code class="inline-code">soft</code> – alapértelmezett, <code class="inline-code">ulimit</code>-tel emelhető a hard-ig</li>
+              <li><code class="inline-code">hard</code> – kemény plafon, user nem lépheti túl</li>
+              <li><code class="inline-code">-</code> – egyszerre állítja a <code class="inline-code">soft</code> és <code class="inline-code">hard</code> értéket</li>
+              <li class="pt-1 text-slate-400">Korlát feloldása: <code class="inline-code">unlimited</code> vagy <code class="inline-code">-1</code></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Units Table -->
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400 mb-2">2. Erőforrások (&lt;item&gt;) és mértékegységek</h3>
+          <div class="overflow-x-auto border border-[#1f2937] rounded-xl">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-[#0b1120] text-slate-400 font-mono">
+                <tr>
+                  <th class="px-3 py-2">item</th>
+                  <th class="px-3 py-2">Jelentés</th>
+                  <th class="px-3 py-2">Mértékegység</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#1f2937]">
+                <tr><td class="px-3 py-2 font-mono text-sky-300">cpu</td><td class="px-3 py-2">Max. CPU-idő / folyamat</td><td class="px-3 py-2 font-semibold text-amber-300">perc (60 mp = 1 perc!)</td></tr>
+                <tr><td class="px-3 py-2 font-mono text-sky-300">fsize</td><td class="px-3 py-2">Max. fájlméret</td><td class="px-3 py-2 font-semibold text-amber-300">KB (1 MB = 1024 KB, 1 GB = 1048576 KB)</td></tr>
+                <tr><td class="px-3 py-2 font-mono text-sky-300">as / core / memlock</td><td class="px-3 py-2">Virt. memória / core dump / zárolt RAM</td><td class="px-3 py-2 font-semibold text-amber-300">KB</td></tr>
+                <tr><td class="px-3 py-2 font-mono text-sky-300">nproc</td><td class="px-3 py-2">Max. egyidejű folyamatok (fork-bomba)</td><td class="px-3 py-2">darab</td></tr>
+                <tr><td class="px-3 py-2 font-mono text-sky-300">nofile</td><td class="px-3 py-2">Max. nyitott fájlok (fájlleírók)</td><td class="px-3 py-2">darab</td></tr>
+                <tr><td class="px-3 py-2 font-mono text-sky-300">maxlogins</td><td class="px-3 py-2">Max. egyidejű bejelentkezés (user / %csoport)</td><td class="px-3 py-2">darab</td></tr>
+                <tr><td class="px-3 py-2 font-mono text-sky-300">maxsyslogins</td><td class="px-3 py-2">Max. összes bejelentkezés a rendszeren</td><td class="px-3 py-2">darab</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- PAM Line & Files -->
+        <div class="bg-[#0b1120] border border-[#1f2937] rounded-xl p-3.5 space-y-2 text-xs">
+          <h4 class="font-bold text-sky-400">3. Fájlok és PAM aktiválás</h4>
+          <p>Fő fájl: <code class="inline-code">/etc/security/limits.conf</code> • Felülíró mappa: <code class="inline-code">/etc/security/limits.d/*.conf</code></p>
+          <p>PAM betöltő sor (<code class="inline-code">/etc/pam.d/common-session</code>, <code class="inline-code">sshd</code>, <code class="inline-code">login</code>):</p>
+          <div class="font-mono text-emerald-300 bg-[#111827] border border-[#1f2937] px-3 py-2 rounded-lg">
+            session required pam_limits.so
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Utility helpers for smart evaluation ---
+    const KNOWN_ITEMS = ['cpu', 'fsize', 'nproc', 'nofile', 'maxlogins', 'maxsyslogins', 'core', 'as', 'data', 'stack', 'rss', 'memlock', 'priority', 'nice'];
+    const KNOWN_TYPES = ['soft', 'hard', '-'];
+
+    function normalizeLines(raw) {
+      return (raw || '')
+        .split(/\r?\n/)
+        .map(line => line.trim().replace(/\s+/g, ' '))
+        .filter(line => line.length > 0);
+    }
+
+    function detectSwappedColumns(lines) {
+      for (const line of lines) {
+        const parts = line.split(' ');
+        if (parts.length >= 4 && KNOWN_ITEMS.includes(parts[1].toLowerCase()) && KNOWN_TYPES.includes(parts[2].toLowerCase())) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function makeRuleMatcher(domain, allowedTypes, item, allowedValues) {
+      return (line) => {
+        const p = line.split(' ');
+        if (p.length !== 4) return false;
+        return p[0] === domain &&
+               allowedTypes.includes(p[1]) &&
+               p[2] === item &&
+               allowedValues.includes(p[3]);
+      };
+    }
+
+    // --- 20 Questions Definition ---
+    const QUESTIONS = [
+      {
+        id: 1,
+        category: 'CPU alap • Fájl + sor',
+        type: 'textarea',
+        rows: 3,
+        prompt: 'A <code class="inline-code">pam_limits</code> segítségével állítsd be, hogy a <code class="inline-code">buksi</code> felhasználó programjai ne tudjanak <strong>600 másodpercnél</strong> több processzoridőt felhasználni! Add meg a <strong>fájl pontos elérési útját</strong> ÉS a <strong>beírandó sort</strong> is!',
+        placeholder: '/etc/security/limits.conf\nbuksi hard cpu 10',
+        officialSolution: '/etc/security/limits.conf\nbuksi hard cpu 10',
+        explanation: 'A <code>limits.conf</code>-ban a <code>cpu</code> érték <strong>percben</strong> értendő (600 mp = 10 perc), szemben az <code>ulimit -t</code> paranccsal. A „ne tudjanak többet” miatt kemény korlát (<code>hard</code> vagy <code>-</code>) kell.',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const warnings = [];
+          const matchedTags = [];
+          const missingTags = [];
+
+          // Support both 2-line and 1-line formats
+          const fullText = lines.join(' ');
+          const hasPath = /\/etc\/security\/limits\.conf\b|\/etc\/security\/limits\.d\/[^\s]+\.conf\b/.test(fullText);
+          if (hasPath) matchedTags.push('/etc/security/limits.conf');
+          else missingTags.push('/etc/security/limits.conf');
+
+          // Extract rule part if written on the same line as path
+          const cleanedLines = lines.map(l => l.replace(/^\/etc\/security\/limits(\.conf|\.d\/[^\s]+\.conf)\s*/, '').trim()).filter(Boolean);
+
+          if (detectSwappedColumns(cleanedLines)) {
+            warnings.push('Oszlopsorrend hiba! A helyes sorrend mindig: <kinek> <soft|hard|-> <item> <érték> (pl. buksi hard cpu 10).');
+          }
+          if (/\b600\b/.test(fullText)) {
+            warnings.push('Mértékegység-csapda! A limits.conf-ban a cpu PERCBEN van, nem másodpercben (600 mp = 10 perc).');
+          }
+
+          const ruleOk = cleanedLines.some(makeRuleMatcher('buksi', ['hard', '-'], 'cpu', ['10']));
+          if (ruleOk) matchedTags.push('buksi hard/- cpu 10');
+          else missingTags.push('buksi hard/- cpu 10');
+
+          return { isCorrect: hasPath && ruleOk, matchedTags, missingTags, warnings };
+        }
+      },
+      {
+        id: 2,
+        category: 'Fájlméret • MB → KB',
+        type: 'text',
+        prompt: 'Állítsd be, hogy a <code class="inline-code">bela</code> felhasználó ne tudjon <strong>50 MB-nál</strong> nagyobb fájlt létrehozni! <em>(Csak a beírandó sort írd be!)</em>',
+        placeholder: 'bela ...',
+        officialSolution: 'bela hard fsize 51200',
+        explanation: 'Az <code>fsize</code> mértékegysége <strong>KB</strong> (kilobájt). 50 MB = 50 × 1024 = <strong>51200 KB</strong>. A <code>hard</code> helyett a <code>-</code> is elfogadott.',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const warnings = [];
+          if (detectSwappedColumns(lines)) {
+            warnings.push('Oszlopsorrend hiba! A helyes sorrend mindig: <kinek> <soft|hard|-> <item> <érték>.');
+          }
+          if (lines.some(l => /\b(50|5000|50000)\b/.test(l))) {
+            warnings.push('Mértékegység-csapda! Az fsize KB-ban értendő: 50 MB = 50 × 1024 = 51200 KB.');
+          }
+          const ok = lines.length === 1 && makeRuleMatcher('bela', ['hard', '-'], 'fsize', ['51200'])(lines[0]);
+          return {
+            isCorrect: ok,
+            matchedTags: ok ? ['bela hard/- fsize 51200'] : [],
+            missingTags: ok ? [] : ['bela hard/- fsize 51200'],
+            warnings
+          };
+        }
+      },
+      {
+        id: 3,
+        category: 'Csoport + Soft/Hard',
+        type: 'textarea',
+        rows: 3,
+        prompt: 'A <code class="inline-code">hallgatok</code> csoport tagjai alapból legfeljebb <strong>100</strong> egyidejű folyamatot indíthassanak, de saját maguk megemelhessék <strong>150-ig</strong> — afölé viszont ne mehessenek! <em>(2 sor, a sorrend mindegy.)</em>',
+        placeholder: '@hallgatok ...\n@hallgatok ...',
+        officialSolution: '@hallgatok soft nproc 100\n@hallgatok hard nproc 150',
+        explanation: 'Csoport neve elé mindig <code>@</code> kell. Az alapértelmezett, még emelhető határ a <code>soft</code> (100), a kemény plafon a <code>hard</code> (150). Az egyidejű folyamatok kulcsszava az <code>nproc</code>.',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const warnings = [];
+          const matchedTags = [];
+          const missingTags = [];
+
+          if (detectSwappedColumns(lines)) {
+            warnings.push('Oszlopsorrend hiba! A helyes sorrend mindig: <kinek> <soft|hard|-> <item> <érték>.');
+          }
+          if (lines.some(l => /^hallgatok\b/.test(l))) {
+            warnings.push('Csoport-jelölés hiányzik! A csoport neve elé @ jelet kell tenni (@hallgatok).');
+          }
+
+          const hasSoft = lines.some(makeRuleMatcher('@hallgatok', ['soft'], 'nproc', ['100']));
+          const hasHard = lines.some(makeRuleMatcher('@hallgatok', ['hard'], 'nproc', ['150']));
+
+          if (hasSoft) matchedTags.push('@hallgatok soft nproc 100'); else missingTags.push('@hallgatok soft nproc 100');
+          if (hasHard) matchedTags.push('@hallgatok hard nproc 150'); else missingTags.push('@hallgatok hard nproc 150');
+
+          return { isCorrect: hasSoft && hasHard && lines.length === 2, matchedTags, missingTags, warnings };
+        }
+      },
+      {
+        id: 4,
+        category: '* és root csapda',
+        type: 'textarea',
+        rows: 3,
+        prompt: 'Korlátozd a rendszert úgy, hogy <strong>minden</strong> felhasználó — <strong>a <code class="inline-code">root</code>-ot is beleértve</strong> — egyszerre legfeljebb <strong>3</strong> alkalommal jelentkezhessen be!',
+        placeholder: '* ...\nroot ...',
+        officialSolution: '* hard maxlogins 3\nroot hard maxlogins 3',
+        explanation: 'Klasszikus ZH-csapda: a <code>*</code> minden felhasználóra vonatkozik, <strong>KIVÉVE a root-ot</strong>. Ezért külön sort kell írni a <code>root</code> felhasználóra is!',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const warnings = [];
+          const matchedTags = [];
+          const missingTags = [];
+
+          if (detectSwappedColumns(lines)) {
+            warnings.push('Oszlopsorrend hiba! A helyes sorrend mindig: <kinek> <soft|hard|-> <item> <érték>.');
+          }
+          const hasStar = lines.some(makeRuleMatcher('*', ['hard', '-'], 'maxlogins', ['3']));
+          const hasRoot = lines.some(makeRuleMatcher('root', ['hard', '-'], 'maxlogins', ['3']));
+
+          if (hasStar && !hasRoot) {
+            warnings.push('Root csapda! A * nem vonatkozik a root felhasználóra, külön root sort is meg kell adni.');
+          }
+          if (hasStar) matchedTags.push('* hard/- maxlogins 3'); else missingTags.push('* hard/- maxlogins 3');
+          if (hasRoot) matchedTags.push('root hard/- maxlogins 3'); else missingTags.push('root hard/- maxlogins 3');
+
+          return { isCorrect: hasStar && hasRoot && lines.length === 2, matchedTags, missingTags, warnings };
+        }
+      },
+      {
+        id: 5,
+        category: 'Core dump tiltás',
+        type: 'text',
+        prompt: 'Tiltsd le minden átlagos (nem-root) felhasználónak a <strong>core dump</strong> fájlok készítését!',
+        placeholder: '* ...',
+        officialSolution: '* hard core 0',
+        explanation: 'A core dump fájlok maximális mérete a <code>core</code> kulcsszóval állítható; a <code>0</code> érték teljesen letiltja a létrehozásukat. A <code>*</code> minden nem-root felhasználóra vonatkozik.',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const warnings = [];
+          if (detectSwappedColumns(lines)) {
+            warnings.push('Oszlopsorrend hiba! A helyes sorrend mindig: <kinek> <soft|hard|-> <item> <érték>.');
+          }
+          const ok = lines.length === 1 && makeRuleMatcher('*', ['hard', '-'], 'core', ['0'])(lines[0]);
+          return {
+            isCorrect: ok,
+            matchedTags: ok ? ['* hard/- core 0'] : [],
+            missingTags: ok ? [] : ['* hard/- core 0'],
+            warnings
+          };
+        }
+      },
+      {
+        id: 6,
+        category: 'CPU ismétlés • mp → perc',
+        type: 'text',
+        prompt: 'A <code class="inline-code">teszt</code> felhasználó folyamatai legfeljebb <strong>1800 másodperc</strong> CPU-időt használhassanak fel kemény korlátként!',
+        placeholder: 'teszt ...',
+        officialSolution: 'teszt hard cpu 30',
+        explanation: '1800 másodperc / 60 = <strong>30 perc</strong>. Mindig váltsd át percre a <code>cpu</code> értéket!',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const warnings = [];
+          if (detectSwappedColumns(lines)) {
+            warnings.push('Oszlopsorrend hiba! A helyes sorrend mindig: <kinek> <soft|hard|-> <item> <érték>.');
+          }
+          if (lines.some(l => /\b1800\b/.test(l))) {
+            warnings.push('Mértékegység-csapda! A cpu percben van: 1800 mp = 30 perc.');
+          }
+          const ok = lines.length === 1 && makeRuleMatcher('teszt', ['hard', '-'], 'cpu', ['30'])(lines[0]);
+          return {
+            isCorrect: ok,
+            matchedTags: ok ? ['teszt hard/- cpu 30'] : [],
+            missingTags: ok ? [] : ['teszt hard/- cpu 30'],
+            warnings
+          };
+        }
+      },
+      {
+        id: 7,
+        category: 'Nyitott fájlok + kötőjel (-)',
+        type: 'text',
+        prompt: 'Állítsd be a <code class="inline-code">webdev</code> csoport minden tagjának, hogy a nyitott fájlok (fájlleírók) <code class="inline-code">soft</code> és <code class="inline-code">hard</code> korlátja <strong>egyetlen sorral</strong> pontosan <strong>4096</strong> legyen!',
+        placeholder: '@webdev ...',
+        officialSolution: '@webdev - nofile 4096',
+        explanation: 'A <code>-</code> (kötőjel) típus egyszerre állítja be a <code>soft</code> és a <code>hard</code> korlátot ugyanarra az értékre. A nyitott fájlok kulcsszava a <code>nofile</code>.',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const warnings = [];
+          if (detectSwappedColumns(lines)) {
+            warnings.push('Oszlopsorrend hiba! A helyes sorrend mindig: <kinek> <soft|hard|-> <item> <érték>.');
+          }
+          if (lines.some(l => /^webdev\b/.test(l))) {
+            warnings.push('Csoport-jelölés hiányzik! A csoport neve elé @ jelet kell tenni (@webdev).');
+          }
+          if (lines.some(l => /\b(soft|hard)\b/.test(l))) {
+            warnings.push('A feladat egyetlen sorral kéri a soft ÉS hard korlátot is — ehhez a kötőjel (-) típust használd!');
+          }
+          const ok = lines.length === 1 && makeRuleMatcher('@webdev', ['-'], 'nofile', ['4096'])(lines[0]);
+          return {
+            isCorrect: ok,
+            matchedTags: ok ? ['@webdev - nofile 4096'] : [],
+            missingTags: ok ? [] : ['@webdev - nofile 4096'],
+            warnings
+          };
+        }
+      },
+      {
+        id: 8,
+        category: 'Memóriakorlát • MB → KB',
+        type: 'text',
+        prompt: 'A <code class="inline-code">diak</code> felhasználó egyetlen folyamata se foglalhasson le <strong>256 MB-nál</strong> több virtuális memóriát (address space)!',
+        placeholder: 'diak ...',
+        officialSolution: 'diak hard as 262144',
+        explanation: 'A virtuális memória (address space) kulcsszava az <code>as</code>, mértékegysége pedig <strong>KB</strong>: 256 × 1024 = <strong>262144 KB</strong>.',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const warnings = [];
+          if (detectSwappedColumns(lines)) {
+            warnings.push('Oszlopsorrend hiba! A helyes sorrend mindig: <kinek> <soft|hard|-> <item> <érték>.');
+          }
+          if (lines.some(l => /\b(256|256000)\b/.test(l))) {
+            warnings.push('Mértékegység-csapda! Az as (address space) KB-ban van: 256 × 1024 = 262144 KB.');
+          }
+          const ok = lines.length === 1 && makeRuleMatcher('diak', ['hard', '-'], 'as', ['262144'])(lines[0]);
+          return {
+            isCorrect: ok,
+            matchedTags: ok ? ['diak hard/- as 262144'] : [],
+            missingTags: ok ? [] : ['diak hard/- as 262144'],
+            warnings
+          };
+        }
+      },
+      {
+        id: 9,
+        category: 'Korlát feloldása',
+        type: 'text',
+        prompt: 'Az <code class="inline-code">admin</code> felhasználónak oldd fel teljesen (tedd korlátlanná) a maximális nyitott fájlok számának kemény korlátját!',
+        placeholder: 'admin ...',
+        officialSolution: 'admin hard nofile unlimited',
+        explanation: 'Korlát feloldásához az <code>unlimited</code> vagy a <code>-1</code> érték adható meg (mindkettő érvényes a <code>limits.conf</code>-ban).',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const warnings = [];
+          if (detectSwappedColumns(lines)) {
+            warnings.push('Oszlopsorrend hiba! A helyes sorrend mindig: <kinek> <soft|hard|-> <item> <érték>.');
+          }
+          const ok = lines.length === 1 && makeRuleMatcher('admin', ['hard', '-'], 'nofile', ['unlimited', '-1'])(lines[0]);
+          return {
+            isCorrect: ok,
+            matchedTags: ok ? ['admin hard/- nofile unlimited|-1'] : [],
+            missingTags: ok ? [] : ['admin hard/- nofile unlimited|-1'],
+            warnings
+          };
+        }
+      },
+      {
+        id: 10,
+        category: 'Rendszerszintű login',
+        type: 'text',
+        prompt: 'Állítsd be, hogy az <strong>egész rendszeren összesen</strong> (minden felhasználót egybeszámítva) egyszerre legfeljebb <strong>20</strong> bejelentkezés lehessen aktív!',
+        placeholder: '* ...',
+        officialSolution: '* hard maxsyslogins 20',
+        explanation: 'A felhasználónkénti korlát a <code>maxlogins</code>, míg az egész rendszerre vonatkozó összesített bejelentkezési korlát a <code>maxsyslogins</code>.',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const warnings = [];
+          if (detectSwappedColumns(lines)) {
+            warnings.push('Oszlopsorrend hiba! A helyes sorrend mindig: <kinek> <soft|hard|-> <item> <érték>.');
+          }
+          if (lines.some(l => /\bmaxlogins\b/.test(l))) {
+            warnings.push('A maxlogins felhasználónkénti korlát! Az egész rendszerre összesen a maxsyslogins kell.');
+          }
+          const ok = lines.length === 1 && makeRuleMatcher('*', ['hard', '-'], 'maxsyslogins', ['20'])(lines[0]);
+          return {
+            isCorrect: ok,
+            matchedTags: ok ? ['* hard/- maxsyslogins 20'] : [],
+            missingTags: ok ? [] : ['* hard/- maxsyslogins 20'],
+            warnings
+          };
+        }
+      },
+      {
+        id: 11,
+        category: 'Csoport együttes (%csoport)',
+        type: 'text',
+        prompt: 'Állítsd be, hogy a <code class="inline-code">vendeg</code> csoport tagjai <strong>együttesen (összesen)</strong> legfeljebb <strong>5</strong> párhuzamos bejelentkezéssel rendelkezhessenek!',
+        placeholder: '%vendeg ...',
+        officialSolution: '%vendeg hard maxlogins 5',
+        explanation: 'Míg a <code>@vendeg</code> a csoport minden tagjára <em>külön-külön</em> adna 5 bejelentkezést, addig a <code>%vendeg</code> a csoport tagjaira <strong>együttesen</strong> szabja meg a <code>maxlogins</code> felső határt.',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const warnings = [];
+          if (detectSwappedColumns(lines)) {
+            warnings.push('Oszlopsorrend hiba! A helyes sorrend mindig: <kinek> <soft|hard|-> <item> <érték>.');
+          }
+          if (lines.some(l => /^@vendeg\b/.test(l))) {
+            warnings.push('A @vendeg tagonként 5 bejelentkezést enged! Együttes (közös) korláthoz a %vendeg jelölés kell.');
+          }
+          const ok = lines.length === 1 && makeRuleMatcher('%vendeg', ['hard', '-'], 'maxlogins', ['5'])(lines[0]);
+          return {
+            isCorrect: ok,
+            matchedTags: ok ? ['%vendeg hard/- maxlogins 5'] : [],
+            missingTags: ok ? [] : ['%vendeg hard/- maxlogins 5'],
+            warnings
+          };
+        }
+      },
+      {
+        id: 12,
+        category: 'Fork-bomba + CPU (óra → perc)',
+        type: 'textarea',
+        rows: 3,
+        prompt: 'Írj két sort: a <code class="inline-code">gyakornok</code> felhasználó legfeljebb <strong>50</strong> folyamatot futtathasson egyszerre, és egyik folyamata se használhasson <strong>2 óránál</strong> több CPU-időt!',
+        placeholder: 'gyakornok ...\ngyakornok ...',
+        officialSolution: 'gyakornok hard nproc 50\ngyakornok hard cpu 120',
+        explanation: 'Fork-bomba ellen az <code>nproc</code> véd (50 db). A 2 óra CPU-idő percben 2 × 60 = <strong>120 perc</strong>.',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const warnings = [];
+          const matchedTags = [];
+          const missingTags = [];
+
+          if (detectSwappedColumns(lines)) {
+            warnings.push('Oszlopsorrend hiba! A helyes sorrend mindig: <kinek> <soft|hard|-> <item> <érték>.');
+          }
+          if (lines.some(l => /\bcpu\s+(2|7200)\b/.test(l))) {
+            warnings.push('Mértékegység-csapda! A cpu percben értendő: 2 óra = 120 perc.');
+          }
+
+          const hasNproc = lines.some(makeRuleMatcher('gyakornok', ['hard', '-'], 'nproc', ['50']));
+          const hasCpu = lines.some(makeRuleMatcher('gyakornok', ['hard', '-'], 'cpu', ['120']));
+
+          if (hasNproc) matchedTags.push('gyakornok hard/- nproc 50'); else missingTags.push('gyakornok hard/- nproc 50');
+          if (hasCpu) matchedTags.push('gyakornok hard/- cpu 120'); else missingTags.push('gyakornok hard/- cpu 120');
+
+          return { isCorrect: hasNproc && hasCpu && lines.length === 2, matchedTags, missingTags, warnings };
+        }
+      },
+      {
+        id: 13,
+        category: 'Fájlméret • GB → KB',
+        type: 'text',
+        prompt: 'A <code class="inline-code">media</code> csoport tagjai ne tudjanak <strong>1 GB-nál</strong> nagyobb fájlt létrehozni!',
+        placeholder: '@media ...',
+        officialSolution: '@media hard fsize 1048576',
+        explanation: '1 GB = 1024 MB = 1024 × 1024 KB = <strong>1048576 KB</strong>. Ne felejtsd el a <code>@</code> jelet a csoport neve elől!',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const warnings = [];
+          if (detectSwappedColumns(lines)) {
+            warnings.push('Oszlopsorrend hiba! A helyes sorrend mindig: <kinek> <soft|hard|-> <item> <érték>.');
+          }
+          if (lines.some(l => /^media\b/.test(l))) {
+            warnings.push('Csoport-jelölés hiányzik! A csoport neve elé @ jelet kell tenni (@media).');
+          }
+          if (lines.some(l => /\b(1|1024|1000000)\b/.test(l))) {
+            warnings.push('Mértékegység-csapda! 1 GB KB-ban: 1024 × 1024 = 1048576 KB.');
+          }
+          const ok = lines.length === 1 && makeRuleMatcher('@media', ['hard', '-'], 'fsize', ['1048576'])(lines[0]);
+          return {
+            isCorrect: ok,
+            matchedTags: ok ? ['@media hard/- fsize 1048576'] : [],
+            missingTags: ok ? [] : ['@media hard/- fsize 1048576'],
+            warnings
+          };
+        }
+      },
+      {
+        id: 14,
+        category: 'Hibajavítás • Sorrend + CPU',
+        type: 'text',
+        prompt: 'Egy diák ezt írta a <code class="inline-code">/etc/security/limits.conf</code> fájlba, hogy <code class="inline-code">pisti</code> max. <strong>300 mp</strong> CPU-időt kapjon: <code class="inline-code">pisti cpu hard 300</code>. Írd le a hibátlan sort!',
+        placeholder: 'pisti ...',
+        officialSolution: 'pisti hard cpu 5',
+        explanation: 'Két hiba is volt benne: felcserélte a 2. és 3. oszlopot (<code>hard cpu</code> a helyes), és nem váltotta át a 300 másodpercet percre (300 / 60 = <strong>5 perc</strong>).',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const warnings = [];
+          if (detectSwappedColumns(lines)) {
+            warnings.push('Oszlopsorrend hiba! A helyes sorrend mindig: <kinek> <soft|hard|-> <item> <érték>.');
+          }
+          if (lines.some(l => /\b300\b/.test(l))) {
+            warnings.push('Mértékegység-csapda! 300 mp = 5 perc.');
+          }
+          const ok = lines.length === 1 && makeRuleMatcher('pisti', ['hard', '-'], 'cpu', ['5'])(lines[0]);
+          return {
+            isCorrect: ok,
+            matchedTags: ok ? ['pisti hard/- cpu 5'] : [],
+            missingTags: ok ? [] : ['pisti hard/- cpu 5'],
+            warnings
+          };
+        }
+      },
+      {
+        id: 15,
+        category: 'Hibajavítás • Csoport + fsize',
+        type: 'text',
+        prompt: 'Egy rendszergazda ezt írta be, hogy a <code class="inline-code">tanulok</code> csoport max. <strong>10 MB-os</strong> fájlokat hozhasson létre: <code class="inline-code">tanulok fsize hard 10</code>. Írd le a javított sort!',
+        placeholder: '@tanulok ...',
+        officialSolution: '@tanulok hard fsize 10240',
+        explanation: 'Három hibát kellett javítani: <code>@tanulok</code> (csoport), <code>hard fsize</code> (oszlopsorrend), és 10 MB = 10 × 1024 = <strong>10240 KB</strong>.',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const warnings = [];
+          if (detectSwappedColumns(lines)) {
+            warnings.push('Oszlopsorrend hiba! A helyes sorrend mindig: <kinek> <soft|hard|-> <item> <érték>.');
+          }
+          if (lines.some(l => /^tanulok\b/.test(l))) {
+            warnings.push('Csoport-jelölés hiányzik! A csoport neve elé @ jelet kell tenni (@tanulok).');
+          }
+          if (lines.some(l => /\b(10|10000)\b/.test(l))) {
+            warnings.push('Mértékegység-csapda! 10 MB KB-ban: 10 × 1024 = 10240 KB.');
+          }
+          const ok = lines.length === 1 && makeRuleMatcher('@tanulok', ['hard', '-'], 'fsize', ['10240'])(lines[0]);
+          return {
+            isCorrect: ok,
+            matchedTags: ok ? ['@tanulok hard/- fsize 10240'] : [],
+            missingTags: ok ? [] : ['@tanulok hard/- fsize 10240'],
+            warnings
+          };
+        }
+      },
+      {
+        id: 16,
+        category: 'Elmélet / Konfig • PAM aktiválás',
+        type: 'text',
+        prompt: 'Melyik pontos sorra van szükség a <code class="inline-code">/etc/pam.d/common-session</code> (vagy <code class="inline-code">/etc/pam.d/sshd</code>, <code class="inline-code">/etc/pam.d/login</code>) fájlban ahhoz, hogy a <code class="inline-code">limits.conf</code> korlátai egyáltalán életbe lépjenek?',
+        placeholder: 'session ...',
+        officialSolution: 'session required pam_limits.so',
+        explanation: 'A <code>pam_limits.so</code> modult a <code>session</code> fázisban kell betölteni (<code>session required pam_limits.so</code>). Enélkül a <code>limits.conf</code> beállításai nem érvényesülnek.',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const ok = lines.length === 1 && /^session required pam_limits\.so$/.test(lines[0]);
+          return {
+            isCorrect: ok,
+            matchedTags: ok ? ['session required pam_limits.so'] : [],
+            missingTags: ok ? [] : ['session required pam_limits.so'],
+            warnings: []
+          };
+        }
+      },
+      {
+        id: 17,
+        category: 'Hibakeresés • Feleletválasztós',
+        type: 'mcq',
+        prompt: 'Beírtad a <code class="inline-code">/etc/security/limits.conf</code> fájlba, hogy <code class="inline-code">janos hard nofile 2048</code>, elmentetted, de a már SSH-n bejelentkezett <code class="inline-code">janos</code> az <code class="inline-code">ulimit -Hn</code> paranccsal még mindig <code class="inline-code">1048576</code>-ot lát. Mi a legvalószínűbb ok?',
+        options: [
+          { key: 'A', text: 'Újra kell indítani a Linux kernelt, mert a limits.conf csak bootoláskor töltődik be.' },
+          { key: 'B', text: 'A pam_limits csak új bejelentkezéskor (új PAM session indításakor) lép életbe, a már futó munkamenetre nem hat.' },
+          { key: 'C', text: 'A nofile értéke KB-ban van megadva, ezért 2048 helyett 2-t kellett volna írni.' },
+          { key: 'D', text: 'Az ulimit -Hn a soft korlátot mutatja, nem a hard korlátot.' }
+        ],
+        correctOption: 'B',
+        officialSolution: 'B) A pam_limits csak új bejelentkezéskor (új PAM session indításakor) lép életbe, a már futó munkamenetre nem hat.',
+        explanation: 'Nem kell újraindítani semmit, de a <code>pam_limits.so</code> csak új bejelentkezéskor (új PAM munkamenet indulásakor) alkalmazza a korlátokat. A már futó SSH-sessionben a régi érték marad.'
+      },
+      {
+        id: 18,
+        category: 'Drop-in mappa • Elsőbbség',
+        type: 'mcq',
+        prompt: 'Ha a <code class="inline-code">/etc/security/limits.conf</code> fájlban <code class="inline-code">* hard nproc 100</code> szerepel, a <code class="inline-code">/etc/security/limits.d/99-custom.conf</code> fájlban pedig <code class="inline-code">* hard nproc 250</code>, melyik érvényesül?',
+        options: [
+          { key: 'A', text: 'A 100, mert a fő limits.conf fájl mindig erősebb a limits.d/ mappánál.' },
+          { key: 'B', text: 'A 250, mert a limits.d/ mappában lévő .conf fájlok később töltődnek be és felülírják a fő limits.conf fájlt.' },
+          { key: 'C', text: 'Mindig a kisebb (szigorúbb) érték érvényesül automatikusan, függetlenül a fájlok sorrendjétől.' },
+          { key: 'D', text: 'Egyik sem, mert az ütközés miatt a PAM szintaktikai hibával eldobja mindkettőt.' }
+        ],
+        correctOption: 'B',
+        officialSolution: 'B) A 250, mert a limits.d/ mappában lévő .conf fájlok később töltődnek be és felülírják a fő limits.conf fájlt.',
+        explanation: 'A <code>pam_limits</code> előbb a <code>/etc/security/limits.conf</code> fájlt olvassa be, majd ábécésorrendben a <code>/etc/security/limits.d/*.conf</code> fájlokat — a később beolvasott szabály felülírja a korábbit.'
+      },
+      {
+        id: 19,
+        category: 'limits.conf vs ulimit',
+        type: 'mcq',
+        prompt: 'Melyik állítás <strong>IGAZ</strong> a <code class="inline-code">limits.conf</code> és a Bash beépített <code class="inline-code">ulimit</code> parancs összehasonlítására?',
+        options: [
+          { key: 'A', text: 'Mindkettőben másodperc a CPU-idő mértékegysége.' },
+          { key: 'B', text: 'A limits.conf-ban a cpu percben, az ulimit -t-ben másodpercben van, és az ulimit csak az aktuális shellre (és gyermekfolyamataira) hat ideiglenesen.' },
+          { key: 'C', text: 'Egy sima (nem-root) felhasználó az ulimit paranccsal a hard korlátot is bármikor megemelheti.' },
+          { key: 'D', text: 'A maxlogins korlát az ulimit -m kapcsolóval állítható be.' }
+        ],
+        correctOption: 'B',
+        officialSolution: 'B) A limits.conf-ban a cpu percben, az ulimit -t-ben másodpercben van, és az ulimit csak az aktuális shellre hat ideiglenesen.',
+        explanation: 'A <code>limits.conf</code> tartós, bejelentkezéskor érvényesül és <code>cpu</code>-nál percet használ; az <code>ulimit</code> ideiglenes (csak az aktuális shellre és gyermekfolyamataira hat), <code>-t</code>-nél másodpercet használ, és a <code>maxlogins</code>-nak nincs is <code>ulimit</code> párja.'
+      },
+      {
+        id: 20,
+        category: 'Szignálok túllépéskor',
+        type: 'mcq',
+        prompt: 'Mi történik alapértelmezésben, ha egy folyamat eléri a <code class="inline-code">soft</code>, majd a <code class="inline-code">hard</code> <code class="inline-code">cpu</code> korlátot?',
+        options: [
+          { key: 'A', text: 'Soft-nál csak figyelmeztetést ír a syslogba, hard-nál pedig SIGTERM-et kap.' },
+          { key: 'B', text: 'Soft-nál SIGXCPU jelet kap (amit akár le is kezelhet), hard-nál a kernel SIGKILL-lel azonnal leállítja.' },
+          { key: 'C', text: 'Soft-nál a kernel SIGSTOP-pal felfüggeszti, hard-nál pedig újraindítja.' },
+          { key: 'D', text: 'Soft-nál és hard-nál is ugyanazt a SIGHUP jelet kapja.' }
+        ],
+        correctOption: 'B',
+        officialSolution: 'B) Soft-nál SIGXCPU jelet kap, hard-nál a kernel SIGKILL-lel leállítja.',
+        explanation: 'A <code>soft</code> CPU-korlát elérésekor a folyamat <code>SIGXCPU</code> szignált kap (amely elkaptható/lekezelhető, pl. biztonságos mentéshez), a <code>hard</code> korlát elérésekor viszont a kernel megfellebbezhetetlen <code>SIGKILL</code>-lel leállítja.'
+      }
+    ];
+
+    // --- Application State ---
+    const state = {
+      viewMode: 'all', // 'all' | 'single'
+      currentIndex: 0,
+      filterWrongOnly: false,
+      answers: {}, // { [id]: string }
+      results: {}, // { [id]: { isCorrect, matchedTags, missingTags, warnings, manualOverride?: boolean } }
+    };
+
+    // --- DOM Elements ---
+    const questionsContainer = document.getElementById('questionsContainer');
+    const progressBar = document.getElementById('progressBar');
+    const scoreText = document.getElementById('scoreText');
+    const percentText = document.getElementById('percentText');
+    const btnViewAll = document.getElementById('btnViewAll');
+    const btnViewSingle = document.getElementById('btnViewSingle');
+    const singleNav = document.getElementById('singleNav');
+    const singleCounter = document.getElementById('singleCounter');
+    const singleJumpGrid = document.getElementById('singleJumpGrid');
+    const btnPrevQ = document.getElementById('btnPrevQ');
+    const btnNextQ = document.getElementById('btnNextQ');
+    const filterBanner = document.getElementById('filterBanner');
+    const btnClearFilter = document.getElementById('btnClearFilter');
+    const toastMsg = document.getElementById('toastMsg');
+
+    const puskaModal = document.getElementById('puskaModal');
+    const btnOpenPuska = document.getElementById('btnOpenPuska');
+    const btnClosePuska = document.getElementById('btnClosePuska');
+
+    function showToast(text) {
+      toastMsg.textContent = text;
+      setTimeout(() => {
+        if (toastMsg.textContent === text) toastMsg.textContent = '';
+      }, 3000);
+    }
+
+    function getVisibleQuestions() {
+      if (!state.filterWrongOnly) return QUESTIONS;
+      return QUESTIONS.filter(q => {
+        const res = state.results[q.id];
+        return !res || !res.isCorrect;
+      });
+    }
+
+    function updateScoreUI() {
+      let score = 0;
+      for (const q of QUESTIONS) {
+        if (state.results[q.id]?.isCorrect) score++;
+      }
+      const pct = Math.round((score / QUESTIONS.length) * 100);
+      scoreText.textContent = `${score} / ${QUESTIONS.length} pont`;
+      percentText.textContent = `(${pct}%)`;
+      progressBar.style.width = `${pct}%`;
+    }
+
+    function evaluateQuestion(q) {
+      const raw = state.answers[q.id] || '';
+      if (q.type === 'mcq') {
+        const isCorrect = raw === q.correctOption;
+        state.results[q.id] = {
+          isCorrect,
+          matchedTags: isCorrect ? [`Válasz: ${q.correctOption}`] : [],
+          missingTags: isCorrect ? [] : [`Helyes válasz: ${q.correctOption}`],
+          warnings: raw ? [] : ['Nem választottál opciót!'],
+          manualOverride: false
+        };
+      } else {
+        const res = q.evaluate(raw);
+        state.results[q.id] = { ...res, manualOverride: false };
+      }
+      updateScoreUI();
+    }
+
+    function renderSingleNav(visibleList) {
+      if (state.viewMode !== 'single' || visibleList.length === 0) {
+        singleNav.classList.add('hidden');
+        return;
+      }
+      singleNav.classList.remove('hidden');
+      if (state.currentIndex >= visibleList.length) state.currentIndex = visibleList.length - 1;
+      if (state.currentIndex < 0) state.currentIndex = 0;
+
+      singleCounter.textContent = `${state.currentIndex + 1} / ${visibleList.length}`;
+      btnPrevQ.disabled = state.currentIndex === 0;
+      btnNextQ.disabled = state.currentIndex === visibleList.length - 1;
+
+      singleJumpGrid.innerHTML = '';
+      visibleList.forEach((q, idx) => {
+        const res = state.results[q.id];
+        const isCurrent = idx === state.currentIndex;
+        let cls = 'bg-[#0b1120] text-slate-400 border-[#1f2937] hover:border-slate-500';
+        if (res) {
+          cls = res.isCorrect
+            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+            : 'bg-rose-500/20 text-rose-300 border-rose-500/40';
+        }
+        if (isCurrent) cls += ' ring-2 ring-sky-400 text-white';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-8 h-8 rounded-lg border font-mono text-xs font-semibold transition-all ${cls}`;
+        btn.textContent = String(q.id).padStart(2, '0');
+        btn.addEventListener('click', () => {
+          state.currentIndex = idx;
+          render();
+        });
+        singleJumpGrid.appendChild(btn);
+      });
+    }
+
+    function createQuestionCard(q) {
+      const res = state.results[q.id];
+      const ans = state.answers[q.id] || '';
+      const numStr = String(q.id).padStart(2, '0');
+
+      const card = document.createElement('section');
+      card.className = 'bg-[#111827] border border-[#1f2937] rounded-2xl p-5 shadow-lg transition-colors';
+      if (res) {
+        card.classList.add(res.isCorrect ? 'border-emerald-500/40' : 'border-rose-500/40');
+      }
+
+      // Header row
+      const statusBadgeHtml = res
+        ? (res.isCorrect
+            ? `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✓ Helyes (1 p)</span>`
+            : `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">✗ Hibás (0 p)</span>`)
+        : `<span class="text-xs text-slate-500 font-mono">1 pont</span>`;
+
+      let inputHtml = '';
+      if (q.type === 'text') {
+        inputHtml = `
+          <input
+            type="text"
+            data-qid="${q.id}"
+            value="${ans.replace(/"/g, '&quot;')}"
+            placeholder="${q.placeholder}"
+            autocomplete="off"
+            spellcheck="false"
+            class="q-input w-full bg-[#0b1120] border border-[#1f2937] focus:border-sky-400 focus:ring-1 focus:ring-sky-400 rounded-xl px-4 py-3 font-mono text-sm text-slate-100 placeholder-slate-600 outline-none transition-colors"
+          />
+        `;
+      } else if (q.type === 'textarea') {
+        inputHtml = `
+          <textarea
+            rows="${q.rows || 3}"
+            data-qid="${q.id}"
+            placeholder="${q.placeholder}"
+            spellcheck="false"
+            class="q-input w-full bg-[#0b1120] border border-[#1f2937] focus:border-sky-400 focus:ring-1 focus:ring-sky-400 rounded-xl px-4 py-3 font-mono text-sm text-slate-100 placeholder-slate-600 outline-none transition-colors resize-y"
+          >${ans.replace(/</g, '&lt;')}</textarea>
+        `;
+      } else if (q.type === 'mcq') {
+        inputHtml = `<div class="space-y-2">` + q.options.map(opt => {
+          const checked = ans === opt.key;
+          let optBorder = checked ? 'border-sky-500 bg-sky-500/10' : 'border-[#1f2937] bg-[#0b1120] hover:border-slate-600';
+          if (res) {
+            if (opt.key === q.correctOption) optBorder = 'border-emerald-500/60 bg-emerald-500/10';
+            else if (checked && !res.isCorrect) optBorder = 'border-rose-500/60 bg-rose-500/10';
+          }
+          return `
+            <label class="flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${optBorder}">
+              <input type="radio" name="q_${q.id}" value="${opt.key}" data-qid="${q.id}" ${checked ? 'checked' : ''} class="q-radio mt-0.5 accent-sky-400" />
+              <span class="text-sm text-slate-200"><strong class="font-mono text-sky-400 mr-1.5">${opt.key})</strong>${opt.text}</span>
+            </label>
+          `;
+        }).join('') + `</div>`;
+      }
+
+      // Result feedback section
+      let feedbackHtml = '';
+      if (res) {
+        const warningsHtml = (res.warnings || []).map(w => `
+          <div class="flex items-start gap-2 bg-amber-500/10 border border-amber-500/30 text-amber-200 rounded-xl px-3.5 py-2.5 text-xs">
+            <span class="font-bold text-amber-400 shrink-0">⚠</span>
+            <span>${w}</span>
+          </div>
+        `).join('');
+
+        const tagsHtml = [
+          ...(res.matchedTags || []).map(t => `<span class="px-2 py-0.5 rounded-md font-mono text-xs bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✓ ${t}</span>`),
+          ...(res.missingTags || []).map(t => `<span class="px-2 py-0.5 rounded-md font-mono text-xs bg-rose-500/15 text-rose-300 border border-rose-500/30">✗ ${t}</span>`)
+        ].join('');
+
+        feedbackHtml = `
+          <div class="mt-4 pt-4 border-t border-[#1f2937] space-y-3">
+            ${warningsHtml}
+
+            <div class="bg-[#0b1120] border border-[#1f2937] rounded-xl p-3.5 space-y-2">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Hivatalos mintamegoldás</div>
+              <pre class="font-mono text-xs sm:text-sm text-emerald-300 whitespace-pre-wrap">${q.officialSolution}</pre>
+              <p class="text-xs text-slate-300 leading-relaxed pt-1 border-t border-[#1f2937]">${q.explanation}</p>
+            </div>
+
+            ${tagsHtml ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[11px] text-slate-400 mr-1">Elemek:</span>${tagsHtml}</div>` : ''}
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <span class="text-xs text-slate-400">Kézi pontozás (felülbírálható):</span>
+              <div class="flex items-center gap-2">
+                <button type="button" data-override-id="${q.id}" data-override-val="1" class="btn-override px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${res.isCorrect ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-[#0b1120] text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/15'}">
+                  Helyes (+1 p)
+                </button>
+                <button type="button" data-override-id="${q.id}" data-override-val="0" class="btn-override px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${!res.isCorrect ? 'bg-rose-500 text-white border-rose-400' : 'bg-[#0b1120] text-rose-300 border-rose-500/30 hover:bg-rose-500/15'}">
+                  Hibás (0 p)
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      card.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 font-mono text-xs font-bold flex items-center justify-center">${numStr}</span>
+            <span class="px-2.5 py-0.5 rounded-md text-xs font-medium bg-[#1f2937] text-slate-300 border border-slate-700">${q.category}</span>
+          </div>
+          ${statusBadgeHtml}
+        </div>
+
+        <p class="text-sm sm:text-[15px] text-slate-100 leading-relaxed mb-4">${q.prompt}</p>
+
+        ${inputHtml}
+
+        <div class="mt-3 flex justify-end">
+          <button type="button" data-check-id="${q.id}" class="btn-check px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition-colors">
+            Ellenőrzés
+          </button>
+        </div>
+
+        ${feedbackHtml}
+      `;
+
+      // Bind inputs
+      const textInput = card.querySelector('.q-input');
+      if (textInput) {
+        textInput.addEventListener('input', (e) => {
+          state.answers[q.id] = e.target.value;
+        });
+        textInput.addEventListener('keydown', (e) => {
+          if (q.type === 'text' && e.key === 'Enter') {
+            e.preventDefault();
+            evaluateQuestion(q);
+            render();
+          }
+        });
+      }
+
+      card.querySelectorAll('.q-radio').forEach(radio => {
+        radio.addEventListener('change', (e) => {
+          state.answers[q.id] = e.target.value;
+        });
+      });
+
+      card.querySelector('.btn-check').addEventListener('click', () => {
+        evaluateQuestion(q);
+        render();
+      });
+
+      card.querySelectorAll('.btn-override').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.getAttribute('data-override-val') === '1';
+          if (state.results[q.id]) {
+            state.results[q.id].isCorrect = val;
+            state.results[q.id].manualOverride = true;
+            updateScoreUI();
+            render();
+          }
+        });
+      });
+
+      return card;
+    }
+
+    function render() {
+      const visibleList = getVisibleQuestions();
+
+      // Update filter banner
+      if (state.filterWrongOnly) {
+        filterBanner.classList.remove('hidden');
+        filterBanner.classList.add('flex');
+      } else {
+        filterBanner.classList.add('hidden');
+        filterBanner.classList.remove('flex');
+      }
+
+      renderSingleNav(visibleList);
+      questionsContainer.innerHTML = '';
+
+      if (visibleList.length === 0) {
+        questionsContainer.innerHTML = `
+          <div class="bg-[#111827] border border-emerald-500/30 rounded-2xl p-8 text-center space-y-2">
+            <div class="text-emerald-400 font-bold text-lg">Minden feladat helyes!</div>
+            <p class="text-sm text-slate-400">Nincs több hibás (0 pontos) feladat a listában.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const toRender = state.viewMode === 'single' ? [visibleList[state.currentIndex]] : visibleList;
+      toRender.forEach(q => questionsContainer.appendChild(createQuestionCard(q)));
+    }
+
+    // --- Event Listeners ---
+    btnViewAll.addEventListener('click', () => {
+      state.viewMode = 'all';
+      btnViewAll.className = 'px-3 py-1.5 text-xs font-medium rounded-md transition-colors bg-sky-500/20 text-sky-300 border border-sky-500/30';
+      btnViewSingle.className = 'px-3 py-1.5 text-xs font-medium rounded-md transition-colors text-slate-400 hover:text-slate-200';
+      render();
+    });
+
+    btnViewSingle.addEventListener('click', () => {
+      state.viewMode = 'single';
+      btnViewSingle.className = 'px-3 py-1.5 text-xs font-medium rounded-md transition-colors bg-sky-500/20 text-sky-300 border border-sky-500/30';
+      btnViewAll.className = 'px-3 py-1.5 text-xs font-medium rounded-md transition-colors text-slate-400 hover:text-slate-200';
+      render();
+    });
+
+    btnPrevQ.addEventListener('click', () => {
+      if (state.currentIndex > 0) {
+        state.currentIndex--;
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+
+    btnNextQ.addEventListener('click', () => {
+      const visibleList = getVisibleQuestions();
+      if (state.currentIndex < visibleList.length - 1) {
+        state.currentIndex++;
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+
+    document.getElementById('btnEvaluateAll').addEventListener('click', () => {
+      QUESTIONS.forEach(q => evaluateQuestion(q));
+      render();
+      showToast('Teljes teszt kiértékelve!');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    document.getElementById('btnRetryWrong').addEventListener('click', () => {
+      const wrongIds = QUESTIONS.filter(q => state.results[q.id] && !state.results[q.id].isCorrect).map(q => q.id);
+      if (wrongIds.length === 0) {
+        showToast('Nincs kiértékelt hibás feladat!');
+        return;
+      }
+      wrongIds.forEach(id => {
+        delete state.answers[id];
+        delete state.results[id];
+      });
+      state.filterWrongOnly = true;
+      state.currentIndex = 0;
+      updateScoreUI();
+      render();
+      showToast(`${wrongIds.length} hibás feladat törölve — mehet újra!`);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    btnClearFilter.addEventListener('click', () => {
+      state.filterWrongOnly = false;
+      state.currentIndex = 0;
+      render();
+    });
+
+    document.getElementById('btnResetAll').addEventListener('click', () => {
+      state.answers = {};
+      state.results = {};
+      state.filterWrongOnly = false;
+      state.currentIndex = 0;
+      updateScoreUI();
+      render();
+      showToast('Teszt nullázva.');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // Modal controls
+    btnOpenPuska.addEventListener('click', () => {
+      puskaModal.classList.remove('hidden');
+      puskaModal.classList.add('flex');
+    });
+    btnClosePuska.addEventListener('click', () => {
+      puskaModal.classList.add('hidden');
+      puskaModal.classList.remove('flex');
+    });
+    puskaModal.addEventListener('click', (e) => {
+      if (e.target === puskaModal) {
+        puskaModal.classList.add('hidden');
+        puskaModal.classList.remove('flex');
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !puskaModal.classList.contains('hidden')) {
+        puskaModal.classList.add('hidden');
+        puskaModal.classList.remove('flex');
+      }
+    });
+
+    // Initial render
+    updateScoreUI();
+    render();
+  </script>
+</body>
+</html>

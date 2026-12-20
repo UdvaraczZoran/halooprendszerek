@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="hu" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>fstab &amp; Quota ZH Gyakorló • 20 feladat</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', '"Fira Code"', 'monospace'],
+          },
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b1120;
+      color: #e5e7eb;
+    }
+    code.inline-code {
+      font-family: 'JetBrains Mono', monospace;
+      background-color: #1e293b;
+      color: #38bdf8;
+      padding: 0.12rem 0.4rem;
+      border-radius: 0.375rem;
+      font-size: 0.875em;
+      border: 1px solid #334155;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b1120;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1f2937;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #374151;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-200 pb-28">
+
+  <!-- Sticky Top Header -->
+  <header class="sticky top-0 z-40 bg-[#0b1120]/95 backdrop-blur-md border-b border-[#1f2937]">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand & Title -->
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 font-mono font-bold text-sm">
+            FQ
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold text-slate-100 tracking-tight">
+              fstab &amp; Quota ZH Gyakorló <span class="text-cyan-400">• 20 feladat</span>
+            </h1>
+            <p class="text-xs text-slate-400 font-mono">/etc/fstab &bull; quotacheck &bull; edquota &bull; setquota</p>
+          </div>
+        </div>
+
+        <!-- Controls: View Mode + Puska -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-lg bg-[#111827] p-1 border border-[#1f2937]">
+            <button id="btnViewAll" type="button" class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+              Összes
+            </button>
+            <button id="btnViewSingle" type="button" class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors text-slate-400 hover:text-slate-200">
+              Egyesével
+            </button>
+          </div>
+
+          <button id="btnTogglePuska" type="button" class="px-3 py-2 text-xs font-semibold rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 transition-colors flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            Szintaxis Puska
+          </button>
+        </div>
+      </div>
+
+      <!-- Score & Progress Bar -->
+      <div class="flex items-center gap-4">
+        <div class="flex-1 h-2.5 bg-[#111827] rounded-full overflow-hidden border border-[#1f2937]">
+          <div id="progressBar" class="h-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0 font-mono text-xs sm:text-sm">
+          <span id="scoreText" class="font-bold text-emerald-400">0 / 20</span>
+          <span id="percentText" class="text-slate-400">(0%)</span>
+        </div>
+      </div>
+
+      <!-- Active Filter Banner -->
+      <div id="filterBanner" class="hidden items-center justify-between gap-2 bg-rose-500/10 border border-rose-500/30 text-rose-200 px-3 py-2 rounded-lg text-xs">
+        <span>Szűrt mód: csak a hibás (0 pontos) feladatok látszanak.</span>
+        <button id="btnClearFilter" type="button" class="underline font-semibold text-rose-300 hover:text-white">Összes mutatása</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Collapsible Szintaxis Puska Panel -->
+  <section id="puskaPanel" class="hidden max-w-5xl mx-auto px-4 pt-5">
+    <div class="bg-[#111827] border border-amber-500/30 rounded-2xl p-5 space-y-5 shadow-xl">
+      <div class="flex items-center justify-between border-b border-[#1f2937] pb-3">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 font-mono text-xs font-bold border border-amber-500/30">PUSKA</span>
+          <h2 class="text-sm sm:text-base font-bold text-slate-100">fstab &amp; Quota teljes összefoglaló</h2>
+        </div>
+        <button id="btnClosePuska" type="button" class="text-xs text-slate-400 hover:text-white px-2 py-1 rounded-lg hover:bg-[#1f2937] transition-colors">
+          Becsukás ✕
+        </button>
+      </div>
+
+      <!-- 1. /etc/fstab 6 oszlopa -->
+      <div>
+        <h3 class="text-xs font-bold uppercase tracking-wider text-cyan-400 mb-2">1. Az /etc/fstab 6 oszlopa (szóközzel elválasztva)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">
+          <div class="bg-[#0b1120] border border-[#1f2937] rounded-xl p-2.5"><strong class="text-cyan-300 font-mono">1. Eszköz / UUID:</strong> <span class="text-slate-300">pl. <code class="inline-code">/dev/sda2</code> vagy <code class="inline-code">UUID=...</code></span></div>
+          <div class="bg-[#0b1120] border border-[#1f2937] rounded-xl p-2.5"><strong class="text-cyan-300 font-mono">2. Csatolási pont:</strong> <span class="text-slate-300">pl. <code class="inline-code">/</code>, <code class="inline-code">/home</code>, <code class="inline-code">/mnt/adatok</code></span></div>
+          <div class="bg-[#0b1120] border border-[#1f2937] rounded-xl p-2.5"><strong class="text-cyan-300 font-mono">3. Fájlrendszer:</strong> <span class="text-slate-300">pl. <code class="inline-code">ext4</code>, <code class="inline-code">xfs</code>, <code class="inline-code">swap</code></span></div>
+          <div class="bg-[#0b1120] border border-amber-500/30 rounded-xl p-2.5"><strong class="text-amber-300 font-mono">4. Opciók (VESSZŐVEL!):</strong> <span class="text-slate-200"><code class="inline-code">defaults,usrquota,grpquota</code> (szóköz tilos!)</span></div>
+          <div class="bg-[#0b1120] border border-[#1f2937] rounded-xl p-2.5"><strong class="text-cyan-300 font-mono">5. dump:</strong> <span class="text-slate-300"><code class="inline-code">0</code> = nincs mentés, <code class="inline-code">1</code> = mentés</span></div>
+          <div class="bg-[#0b1120] border border-[#1f2937] rounded-xl p-2.5"><strong class="text-cyan-300 font-mono">6. fsck sorrend:</strong> <span class="text-slate-300"><code class="inline-code">0</code> = nincs/swap, <code class="inline-code">1</code> = <code class="inline-code">/</code>, <code class="inline-code">2</code> = többi</span></div>
+        </div>
+      </div>
+
+      <!-- 2. Kvóta 5 lépése -->
+      <div>
+        <h3 class="text-xs font-bold uppercase tracking-wider text-cyan-400 mb-2">2. A kvóta beüzemelésének 5 lépése sorrendben</h3>
+        <div class="bg-[#0b1120] border border-[#1f2937] rounded-xl p-3 font-mono text-xs text-slate-200 flex flex-wrap items-center gap-2">
+          <span class="px-2 py-1 rounded bg-slate-800 text-cyan-300">1) /etc/fstab (usrquota,grpquota)</span>
+          <span class="text-slate-500">→</span>
+          <span class="px-2 py-1 rounded bg-slate-800 text-cyan-300">2) mount -o remount /mappa</span>
+          <span class="text-slate-500">→</span>
+          <span class="px-2 py-1 rounded bg-slate-800 text-cyan-300">3) quotacheck -cugm /mappa</span>
+          <span class="text-slate-500">→</span>
+          <span class="px-2 py-1 rounded bg-slate-800 text-cyan-300">4) quotaon /mappa</span>
+          <span class="text-slate-500">→</span>
+          <span class="px-2 py-1 rounded bg-slate-800 text-emerald-300">5) edquota / setquota</span>
+        </div>
+      </div>
+
+      <!-- 3. Parancsok + Buktatók -->
+      <div class="grid md:grid-cols-2 gap-3 text-xs">
+        <div class="bg-[#0b1120] border border-[#1f2937] rounded-xl p-3.5 space-y-1.5">
+          <h4 class="font-bold text-cyan-400 uppercase tracking-wider mb-1">3. Fontos parancsok</h4>
+          <p><code class="inline-code">quotacheck -cugm /mappa</code> – adatbázisok (<code class="inline-code">aquota.user</code>, <code class="inline-code">aquota.group</code>) létrehozása (<code class="inline-code">-c</code> create, <code class="inline-code">-u</code> user, <code class="inline-code">-g</code> group, <code class="inline-code">-m</code> no remount, <code class="inline-code">-a</code> all, <code class="inline-code">-v</code> verbose)</p>
+          <p><code class="inline-code">quotaon /mappa</code> / <code class="inline-code">quotaoff -a</code> – be-/kikapcsolás</p>
+          <p><code class="inline-code">edquota [-u] user</code> / <code class="inline-code">-g csoport</code> / <code class="inline-code">-t</code> (grace) / <code class="inline-code">-p minta cel1 cel2</code></p>
+          <p><code class="inline-code">setquota -u user bsoft bhard isoft ihard /mappa</code> – nem interaktív beállítás</p>
+          <p><code class="inline-code">quota -v [-u|-g]</code> – saját/egyedi lekérdezés &bull; <code class="inline-code">repquota -a [-u|-g]</code> – összesítő jelentés</p>
+        </div>
+        <div class="bg-[#0b1120] border border-amber-500/30 rounded-xl p-3.5 space-y-1.5">
+          <h4 class="font-bold text-amber-400 uppercase tracking-wider mb-1">4. Klasszikus ZH-buktatók</h4>
+          <p>&bull; <strong>Blokkméret = 1 KB (1024 bájt):</strong> 50 MB = <code class="inline-code">51200</code>, 100 MB = <code class="inline-code">102400</code> (nem 50000/100000!).</p>
+          <p>&bull; <strong><code class="inline-code">0</code> érték = korlátlan</strong> (nincs korlát) az <code class="inline-code">edquota</code>/<code class="inline-code">setquota</code> mezőiben.</p>
+          <p>&bull; <strong>Türelmi idő (grace period):</strong> alapból <strong>7 nap</strong>; a <em>soft limit</em> túllépésekor indul, lejárta után a soft limit kemény korláttá válik.</p>
+          <p>&bull; <strong><code class="inline-code">edquota -p minta cel</code>:</strong> elöl a forrás (prototípus), utána a cél felhasználó(k)!</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-4 pt-6">
+    <!-- Single Mode Navigation -->
+    <div id="singleNav" class="hidden mb-6 bg-[#111827] border border-[#1f2937] rounded-xl p-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <button id="btnPrevQ" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#1f2937] hover:bg-slate-700 text-slate-200 disabled:opacity-40 transition-colors">
+          ← Előző feladat
+        </button>
+        <span id="singleCounter" class="font-mono text-xs text-slate-300 font-semibold">1 / 20</span>
+        <button id="btnNextQ" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#1f2937] hover:bg-slate-700 text-slate-200 disabled:opacity-40 transition-colors">
+          Következő feladat →
+        </button>
+      </div>
+      <div id="singleJumpGrid" class="flex flex-wrap gap-1.5 justify-center"></div>
+    </div>
+
+    <!-- Questions Container -->
+    <div id="questionsContainer" class="space-y-5"></div>
+  </main>
+
+  <!-- Fixed Bottom Action Bar -->
+  <footer class="fixed bottom-0 inset-x-0 z-30 bg-[#0b1120]/95 backdrop-blur-md border-t border-[#1f2937]">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnEvaluateAll" type="button" class="px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition-colors shadow-lg shadow-cyan-500/15">
+          Teljes teszt kiértékelése
+        </button>
+        <button id="btnRetryWrong" type="button" class="px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition-colors">
+          Hibásak újrapróbálása
+        </button>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="toastMsg" class="text-xs text-cyan-300 font-medium hidden sm:inline"></span>
+        <button id="btnResetAll" type="button" class="px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 transition-colors">
+          Újrakezdés
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================
+    // 1. ROBUST PARSING & EVALUATION HELPERS (NO REGEX BUGS!)
+    // =========================================================
+    function normalizeLines(raw) {
+      return (raw || '')
+        .split(/\r?\n/)
+        .map(line => line.trim().replace(/\s+/g, ' '))
+        .filter(Boolean);
+    }
+
+    /**
+     * Parses a single CLI command line into:
+     * - cmd: first token
+     * - flags: Set of single-letter flags (splits combined flags like -cugm -> c,u,g,m)
+     * - args: positional arguments (respecting flags that take an argument, e.g. -o, -p)
+     * - flagValues: Map of flag -> value for flags with arguments
+     */
+    function parseCLI(line, flagsWithArg = []) {
+      const tokens = line.trim().replace(/\s+/g, ' ').split(' ').filter(Boolean);
+      if (tokens.length === 0) return { cmd: '', flags: new Set(), args: [], flagValues: {}, rawTokens: [] };
+
+      const cmd = tokens[0];
+      const flags = new Set();
+      const args = [];
+      const flagValues = {};
+
+      for (let i = 1; i < tokens.length; i++) {
+        const tok = tokens[i];
+        if (tok.startsWith('-') && tok.length > 1 && !tok.startsWith('--')) {
+          const letters = tok.slice(1).split('');
+          for (let j = 0; j < letters.length; j++) {
+            const ch = letters[j];
+            flags.add(ch);
+            if (flagsWithArg.includes(ch)) {
+              // If attached (e.g. -oremount), take remainder; else next token
+              if (j < letters.length - 1) {
+                flagValues[ch] = letters.slice(j + 1).join('');
+                break;
+              } else if (i + 1 < tokens.length) {
+                flagValues[ch] = tokens[++i];
+              }
+            }
+          }
+        } else {
+          args.push(tok);
+        }
+      }
+      return { cmd, flags, args, flagValues, rawTokens: tokens };
+    }
+
+    function sameSet(arrA, arrB) {
+      const a = new Set(arrA);
+      const b = new Set(arrB);
+      if (a.size !== b.size) return false;
+      for (const x of a) if (!b.has(x)) return false;
+      return true;
+    }
+
+    function evaluateFstabLine(raw, expected) {
+      const lines = normalizeLines(raw);
+      const warnings = [];
+      const matchedTags = [];
+      const missingTags = [];
+
+      if (lines.length === 0) {
+        return { isCorrect: false, matchedTags, missingTags: ['Üres válasz'], warnings: ['Írd be a javított /etc/fstab sort!'] };
+      }
+
+      // Take the line that looks like an fstab entry (starts with /dev or UUID or LABEL) or first line
+      const line = lines.find(l => /^(\/dev\/|UUID=|LABEL=)/.test(l)) || lines[0];
+      const cols = line.split(' ');
+
+      if (cols.length > 6) {
+        warnings.push('Túl sok oszlop (6 helyett ' + cols.length + ')! A 4. oszlop csatolási opcióit VESSZŐVEL (,) válaszd el szóköz nélkül!');
+      } else if (cols.length < 6) {
+        warnings.push('Túl kevés oszlop (6 oszlop szükséges: eszköz, csatolási pont, fájlrendszer, opciók, dump, fsck).');
+      }
+
+      const devOk = cols[0] === expected.dev;
+      const mntOk = cols[1] === expected.mnt;
+      const fsOk = cols[2] === expected.fs;
+      const optsArr = (cols[3] || '').split(',').filter(Boolean);
+      const optsOk = cols.length === 6 && sameSet(optsArr, expected.opts);
+      const dumpOk = cols.length === 6 && cols[4] === expected.dump;
+      const fsckOk = cols.length === 6 && cols[5] === expected.fsck;
+
+      if (cols.length === 6 && !fsckOk) {
+        warnings.push(`Rossz fsck érték a 6. oszlopban (${cols[5]} helyett ${expected.fsck} kell: 1 = /, 2 = többi partíció, 0 = swap/nincs).`);
+      }
+
+      if (devOk) matchedTags.push(expected.dev); else missingTags.push(expected.dev);
+      if (mntOk) matchedTags.push(expected.mnt); else missingTags.push(expected.mnt);
+      if (fsOk) matchedTags.push(expected.fs); else missingTags.push(expected.fs);
+      if (optsOk) matchedTags.push(expected.opts.join(',')); else missingTags.push(expected.opts.join(','));
+      if (dumpOk && fsckOk) matchedTags.push(`${expected.dump} ${expected.fsck}`);
+      else missingTags.push(`${expected.dump} ${expected.fsck}`);
+
+      const isCorrect = cols.length === 6 && devOk && mntOk && fsOk && optsOk && dumpOk && fsckOk;
+      return { isCorrect, matchedTags, missingTags, warnings };
+    }
+
+    // =========================================================
+    // 2. 20 QUESTIONS DEFINITION
+    // =========================================================
+    const QUESTIONS = [
+      {
+        id: 1,
+        category: 'fstab • Hibajavítás',
+        type: 'text',
+        prompt: 'Javítsd ki a <code class="inline-code">/etc/fstab</code> alábbi hibás sorát!<br><code class="inline-code">/dev/sda2 /home ext4 defaults usrquota grpquota 0 2</code>',
+        placeholder: '/dev/sda2 /home ext4 ...',
+        officialSolution: '/dev/sda2 /home ext4 defaults,usrquota,grpquota 0 2',
+        explanation: 'A 4. oszlop csatolási opcióit <strong>vesszővel (,)</strong> kell elválasztani szóköz nélkül, különben 6 helyett 8 oszlop lesz a sorban.',
+        evaluate(raw) {
+          return evaluateFstabLine(raw, {
+            dev: '/dev/sda2', mnt: '/home', fs: 'ext4',
+            opts: ['defaults', 'usrquota', 'grpquota'], dump: '0', fsck: '2'
+          });
+        }
+      },
+      {
+        id: 2,
+        category: 'fstab • Sor írása',
+        type: 'text',
+        prompt: 'Írj <code class="inline-code">/etc/fstab</code> sort: a <code class="inline-code">/dev/sdb1</code> partíció csatolása a <code class="inline-code">/mnt/adatok</code> mappába <code class="inline-code">ext4</code> fájlrendszerként, alapértelmezett opciókkal + <strong>felhasználói kvótával</strong>, <code class="inline-code">dump=0</code>, <code class="inline-code">fsck=2</code>!',
+        placeholder: '/dev/sdb1 ...',
+        officialSolution: '/dev/sdb1 /mnt/adatok ext4 defaults,usrquota 0 2',
+        explanation: 'A 6 oszlop sorrendje: eszköz, csatolási pont, típus, opciók vesszővel (<code class="inline-code">defaults,usrquota</code>), dump (0), fsck (2).',
+        evaluate(raw) {
+          return evaluateFstabLine(raw, {
+            dev: '/dev/sdb1', mnt: '/mnt/adatok', fs: 'ext4',
+            opts: ['defaults', 'usrquota'], dump: '0', fsck: '2'
+          });
+        }
+      },
+      {
+        id: 3,
+        category: 'fstab • fsck oszlop (MCQ)',
+        type: 'mcq',
+        prompt: 'Melyik <code class="inline-code">fsck</code> (6. oszlop) értékek tartoznak sorrendben a gyökérpartíció (<code class="inline-code">/</code>), a <code class="inline-code">/home</code> és a <code class="inline-code">swap</code> mellé az <code class="inline-code">/etc/fstab</code> fájlban?',
+        options: [
+          { key: 'A', text: '0, 1, 2' },
+          { key: 'B', text: '1, 2, 0' },
+          { key: 'C', text: '1, 1, 2' },
+          { key: 'D', text: '2, 1, 0' }
+        ],
+        correctOption: 'B',
+        officialSolution: 'B) 1, 2, 0',
+        explanation: 'A gyökérpartíció (<code>/</code>) ellenőrzése mindig elsőbbséget élvez (<code>1</code>), a többi normál partíció utána következik (<code>2</code>), a <code>swap</code> és a hálózati/speciális fájlrendszerek nem kapnak fsck ellenőrzést (<code>0</code>).'
+      },
+      {
+        id: 4,
+        category: 'fstab • Gyökér + fsck',
+        type: 'text',
+        prompt: 'Javítsd ki a gyökérpartíció (<code class="inline-code">/</code>) alábbi hibás <code class="inline-code">/etc/fstab</code> sorát (két hiba is van benne)!<br><code class="inline-code">/dev/sda1 / ext4 defaults noatime 0 2</code>',
+        placeholder: '/dev/sda1 / ext4 ...',
+        officialSolution: '/dev/sda1 / ext4 defaults,noatime 0 1',
+        explanation: '1) A <code class="inline-code">defaults</code> és <code class="inline-code">noatime</code> közé vessző kell szóköz helyett. 2) A gyökérpartíció (<code class="inline-code">/</code>) 6. oszlopa (fsck) <strong>1</strong>, nem 2!',
+        evaluate(raw) {
+          return evaluateFstabLine(raw, {
+            dev: '/dev/sda1', mnt: '/', fs: 'ext4',
+            opts: ['defaults', 'noatime'], dump: '0', fsck: '1'
+          });
+        }
+      },
+      {
+        id: 5,
+        category: 'Újracsatolás (remount)',
+        type: 'text',
+        prompt: 'Módosítottad az <code class="inline-code">/etc/fstab</code> fájlban a <code class="inline-code">/home</code> opcióit (<code class="inline-code">usrquota,grpquota</code>). Milyen paranccsal lépteted életbe az új csatolási opciókat <strong>újraindítás nélkül</strong>?',
+        placeholder: 'mount ...',
+        officialSolution: 'mount -o remount /home',
+        explanation: 'A <code class="inline-code">mount -o remount /home</code> újraolvassa a csatolási opciókat az <code>/etc/fstab</code>-ból a partíció lecsatolása és a rendszer újraindítása nélkül.',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const warnings = [];
+          const matchedTags = [];
+          const missingTags = [];
+          if (!lines.length) return { isCorrect: false, matchedTags, missingTags: ['mount -o remount /home'], warnings: [] };
+
+          const p = parseCLI(lines[0], ['o']);
+          const cmdOk = p.cmd === 'mount';
+          const optVal = p.flagValues['o'] || '';
+          const remountOk = p.flags.has('o') && optVal.split(',').includes('remount');
+          const mntOk = p.args.includes('/home');
+
+          if (cmdOk) matchedTags.push('mount'); else missingTags.push('mount');
+          if (remountOk) matchedTags.push('-o remount'); else missingTags.push('-o remount');
+          if (mntOk) matchedTags.push('/home'); else missingTags.push('/home');
+
+          return { isCorrect: cmdOk && remountOk && mntOk, matchedTags, missingTags, warnings };
+        }
+      },
+      {
+        id: 6,
+        category: 'Kvóta adatbázis létrehozás',
+        type: 'text',
+        prompt: 'Futtasd a <code class="inline-code">quotacheck</code> parancsot a <code class="inline-code">/home</code> partíción a <strong>felhasználói és csoportkvóta</strong> adatbázis fájlok létrehozására!',
+        placeholder: 'quotacheck ...',
+        officialSolution: 'quotacheck -cugm /home',
+        explanation: 'A <code class="inline-code">-c</code> (create) létrehozza a fájlokat, <code class="inline-code">-u</code> a felhasználói, <code class="inline-code">-g</code> a csoportkvótát vizsgálja, a <code class="inline-code">-m</code> pedig engedi a futást read-only újracsatolás nélkül (a <code class="inline-code">-cug /home</code> és a tetszőleges kapcsolósorrend is jó).',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const warnings = [];
+          const matchedTags = [];
+          const missingTags = [];
+          if (!lines.length) return { isCorrect: false, matchedTags, missingTags: ['quotacheck -cug(m) /home'], warnings: [] };
+
+          const p = parseCLI(lines[0]);
+          const cmdOk = p.cmd === 'quotacheck';
+          const hasC = p.flags.has('c');
+          const hasU = p.flags.has('u');
+          const hasG = p.flags.has('g');
+          const allowedFlags = new Set(['c', 'u', 'g', 'm', 'v', 'f']);
+          const onlyAllowed = [...p.flags].every(f => allowedFlags.has(f));
+          const mntOk = p.args.length === 1 && p.args[0] === '/home';
+
+          if (cmdOk) matchedTags.push('quotacheck'); else missingTags.push('quotacheck');
+          if (hasC) matchedTags.push('-c'); else missingTags.push('-c');
+          if (hasU && hasG) matchedTags.push('-u -g'); else missingTags.push('-u -g');
+          if (mntOk) matchedTags.push('/home'); else missingTags.push('/home');
+
+          return { isCorrect: cmdOk && hasC && hasU && hasG && onlyAllowed && mntOk, matchedTags, missingTags, warnings };
+        }
+      },
+      {
+        id: 7,
+        category: 'Kvóta adatbázis fájlok',
+        type: 'text',
+        prompt: 'Mi a pontos neve annak a <strong>két kvóta-adatbázis fájlnak</strong>, amelyet a <code class="inline-code">quotacheck</code> létrehoz a partíció gyökerében (v2 formátum)?',
+        placeholder: 'aquota....',
+        officialSolution: 'aquota.user és aquota.group',
+        explanation: 'A modern (v2) Linux kvótarendszer az <code class="inline-code">aquota.user</code> és az <code class="inline-code">aquota.group</code> bináris fájlokban tárolja a kvótaadatokat a partíció gyökerében (pl. <code class="inline-code">/home/aquota.user</code>).',
+        evaluate(raw) {
+          const text = (raw || '').toLowerCase();
+          const hasUser = /\baquota\.user\b/.test(text);
+          const hasGroup = /\baquota\.group\b/.test(text);
+          const matchedTags = [];
+          const missingTags = [];
+          if (hasUser) matchedTags.push('aquota.user'); else missingTags.push('aquota.user');
+          if (hasGroup) matchedTags.push('aquota.group'); else missingTags.push('aquota.group');
+          return { isCorrect: hasUser && hasGroup, matchedTags, missingTags, warnings: [] };
+        }
+      },
+      {
+        id: 8,
+        category: 'Kvóta bekapcsolása',
+        type: 'text',
+        prompt: 'Kapcsold be a kvótát a <code class="inline-code">/home</code> partíción!',
+        placeholder: 'quotaon ...',
+        officialSolution: 'quotaon /home  (vagy: quotaon -ug /home)',
+        explanation: 'A <code class="inline-code">quotaon /home</code> (vagy <code class="inline-code">quotaon -ug /home</code>, <code class="inline-code">quotaon -v /home</code>, ill. minden partícióra <code class="inline-code">quotaon -a</code>) aktiválja a kvótafigyelést.',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const matchedTags = [];
+          const missingTags = [];
+          if (!lines.length) return { isCorrect: false, matchedTags, missingTags: ['quotaon /home'], warnings: [] };
+
+          const p = parseCLI(lines[0]);
+          const cmdOk = p.cmd === 'quotaon';
+          const allowedFlags = new Set(['u', 'g', 'v', 'a']);
+          const onlyAllowed = [...p.flags].every(f => allowedFlags.has(f));
+          const targetOk = (p.args.length === 1 && p.args[0] === '/home') || (p.flags.has('a') && p.args.length === 0);
+
+          if (cmdOk) matchedTags.push('quotaon'); else missingTags.push('quotaon');
+          if (targetOk) matchedTags.push(p.flags.has('a') ? '-a' : '/home'); else missingTags.push('/home (vagy -a)');
+
+          return { isCorrect: cmdOk && onlyAllowed && targetOk, matchedTags, missingTags, warnings: [] };
+        }
+      },
+      {
+        id: 9,
+        category: 'Kvóta kikapcsolása',
+        type: 'text',
+        prompt: 'Kapcsold ki a kvótát az <strong>összes</strong> csatolt fájlrendszeren egyetlen paranccsal!',
+        placeholder: 'quotaoff ...',
+        officialSolution: 'quotaoff -a  (vagy: quotaoff -avug)',
+        explanation: 'A <code class="inline-code">quotaoff -a</code> kapcsolja ki a kvótát az összes kvótázott fájlrendszeren (opcionálisan <code class="inline-code">-v</code>, <code class="inline-code">-u</code>, <code class="inline-code">-g</code> kapcsolókkal együtt).',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const matchedTags = [];
+          const missingTags = [];
+          if (!lines.length) return { isCorrect: false, matchedTags, missingTags: ['quotaoff -a'], warnings: [] };
+
+          const p = parseCLI(lines[0]);
+          const cmdOk = p.cmd === 'quotaoff';
+          const hasA = p.flags.has('a');
+          const allowedFlags = new Set(['a', 'v', 'u', 'g']);
+          const onlyAllowed = [...p.flags].every(f => allowedFlags.has(f));
+          const noArgs = p.args.length === 0;
+
+          if (cmdOk) matchedTags.push('quotaoff'); else missingTags.push('quotaoff');
+          if (hasA) matchedTags.push('-a'); else missingTags.push('-a');
+
+          return { isCorrect: cmdOk && hasA && onlyAllowed && noArgs, matchedTags, missingTags, warnings: [] };
+        }
+      },
+      {
+        id: 10,
+        category: 'Beüzemelési sorrend (MCQ)',
+        type: 'mcq',
+        prompt: 'Mi a lemezkvóta beüzemelésének <strong>helyes sorrendje</strong> egy meglévő partíción?',
+        options: [
+          { key: 'A', text: 'edquota → quotacheck → /etc/fstab → quotaon → mount -o remount' },
+          { key: 'B', text: '/etc/fstab → mount -o remount → quotacheck → quotaon → edquota' },
+          { key: 'C', text: '/etc/fstab → quotaon → quotacheck → mount -o remount → edquota' },
+          { key: 'D', text: 'quotacheck → /etc/fstab → mount -o remount → edquota → quotaon' }
+        ],
+        correctOption: 'B',
+        officialSolution: 'B) /etc/fstab → mount -o remount → quotacheck → quotaon → edquota',
+        explanation: 'Előbb engedélyezzük a kvótát az <code>fstab</code>-ban, újracsatoljuk (<code>remount</code>), létrehozzuk az adatbázis fájlokat (<code>quotacheck</code>), bekapcsoljuk (<code>quotaon</code>), végül beállítjuk a limiteket (<code>edquota</code> / <code>setquota</code>).'
+      },
+      {
+        id: 11,
+        category: 'edquota • Felhasználó',
+        type: 'text',
+        prompt: 'Írj parancsot, amellyel interaktívan szerkesztheted a <code class="inline-code">buksi</code> felhasználó kvótáját!',
+        placeholder: 'edquota ...',
+        officialSolution: 'edquota buksi  (vagy: edquota -u buksi)',
+        explanation: 'Az <code class="inline-code">edquota</code> alapértelmezésben felhasználói kvótát szerkeszt, így a <code class="inline-code">-u</code> kapcsoló opcionális.',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const matchedTags = [];
+          const missingTags = [];
+          if (!lines.length) return { isCorrect: false, matchedTags, missingTags: ['edquota [-u] buksi'], warnings: [] };
+
+          const p = parseCLI(lines[0]);
+          const cmdOk = p.cmd === 'edquota';
+          const flagsOk = [...p.flags].every(f => f === 'u');
+          const userOk = p.args.length === 1 && p.args[0] === 'buksi';
+
+          if (cmdOk) matchedTags.push('edquota'); else missingTags.push('edquota');
+          if (userOk) matchedTags.push('buksi'); else missingTags.push('buksi');
+
+          return { isCorrect: cmdOk && flagsOk && userOk, matchedTags, missingTags, warnings: [] };
+        }
+      },
+      {
+        id: 12,
+        category: 'edquota • Csoport',
+        type: 'text',
+        prompt: 'Írj parancsot, amellyel a <code class="inline-code">hallgatok</code> <strong>csoport</strong> kvótáját szerkesztheted!',
+        placeholder: 'edquota ...',
+        officialSolution: 'edquota -g hallgatok',
+        explanation: 'Csoportkvóta szerkesztéséhez kötelező a <code class="inline-code">-g</code> kapcsoló az <code class="inline-code">edquota</code> parancsnál.',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const matchedTags = [];
+          const missingTags = [];
+          if (!lines.length) return { isCorrect: false, matchedTags, missingTags: ['edquota -g hallgatok'], warnings: [] };
+
+          const p = parseCLI(lines[0]);
+          const cmdOk = p.cmd === 'edquota';
+          const hasG = p.flags.has('g') && p.flags.size === 1;
+          const grpOk = p.args.length === 1 && p.args[0] === 'hallgatok';
+
+          if (cmdOk) matchedTags.push('edquota'); else missingTags.push('edquota');
+          if (hasG) matchedTags.push('-g'); else missingTags.push('-g');
+          if (grpOk) matchedTags.push('hallgatok'); else missingTags.push('hallgatok');
+
+          return { isCorrect: cmdOk && hasG && grpOk, matchedTags, missingTags, warnings: [] };
+        }
+      },
+      {
+        id: 13,
+        category: 'edquota • Türelmi idő',
+        type: 'text',
+        prompt: 'Milyen paranccsal tudod módosítani a <code class="inline-code">soft limit</code> túllépésekor érvényes <strong>türelmi időt (grace period)</strong>?',
+        placeholder: 'edquota ...',
+        officialSolution: 'edquota -t',
+        explanation: 'Az <code class="inline-code">edquota -t</code> nyitja meg a fájlrendszerszintű türelmi idők (alapból 7 nap) szerkesztését (opcionálisan <code class="inline-code">-u</code> vagy <code class="inline-code">-g</code> kapcsolóval).',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const matchedTags = [];
+          const missingTags = [];
+          if (!lines.length) return { isCorrect: false, matchedTags, missingTags: ['edquota -t'], warnings: [] };
+
+          const p = parseCLI(lines[0]);
+          const cmdOk = p.cmd === 'edquota';
+          const hasT = p.flags.has('t');
+          const allowedFlags = new Set(['t', 'u', 'g']);
+          const onlyAllowed = [...p.flags].every(f => allowedFlags.has(f));
+          const noArgs = p.args.length === 0;
+
+          if (cmdOk) matchedTags.push('edquota'); else missingTags.push('edquota');
+          if (hasT) matchedTags.push('-t'); else missingTags.push('-t');
+
+          return { isCorrect: cmdOk && hasT && onlyAllowed && noArgs, matchedTags, missingTags, warnings: [] };
+        }
+      },
+      {
+        id: 14,
+        category: 'edquota • Másolás (-p)',
+        type: 'text',
+        prompt: 'Másold át <code class="inline-code">bela</code> felhasználó kvóta-beállításait (mint prototípus) <code class="inline-code">anna</code> és <code class="inline-code">peti</code> felhasználókra egyetlen paranccsal!',
+        placeholder: 'edquota -p ...',
+        officialSolution: 'edquota -p bela anna peti',
+        explanation: 'A <code class="inline-code">-p</code> (prototype) kapcsoló után <strong>elsőként a forrás (minta) felhasználó</strong> jön (<code class="inline-code">bela</code>), utána a cél felhasználók (<code class="inline-code">anna peti</code>).',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const warnings = [];
+          const matchedTags = [];
+          const missingTags = [];
+          if (!lines.length) return { isCorrect: false, matchedTags, missingTags: ['edquota -p bela anna peti'], warnings: [] };
+
+          const p = parseCLI(lines[0], ['p']);
+          const cmdOk = p.cmd === 'edquota';
+          const hasP = p.flags.has('p');
+          const proto = p.flagValues['p'] || '';
+          const targets = p.args;
+
+          if (hasP && proto && proto !== 'bela' && targets.includes('bela')) {
+            warnings.push('Felcserélted a forrás és a cél sorrendjét! A -p után közvetlenül a minta felhasználó (bela) áll, utána a célok (anna peti).');
+          }
+
+          const protoOk = proto === 'bela';
+          const targetsOk = targets.length === 2 && sameSet(targets, ['anna', 'peti']);
+
+          if (cmdOk) matchedTags.push('edquota'); else missingTags.push('edquota');
+          if (hasP && protoOk) matchedTags.push('-p bela'); else missingTags.push('-p bela');
+          if (targetsOk) matchedTags.push('anna peti'); else missingTags.push('anna peti');
+
+          return { isCorrect: cmdOk && hasP && protoOk && targetsOk, matchedTags, missingTags, warnings };
+        }
+      },
+      {
+        id: 15,
+        category: 'setquota • MB → KB csapda',
+        type: 'text',
+        prompt: 'Állíts be a <code class="inline-code">setquota</code> paranccsal <code class="inline-code">janos</code> felhasználónak a <code class="inline-code">/home</code> partíción <strong>50 MB soft</strong> és <strong>100 MB hard</strong> tárhely-korlátot, fájlszám-korlát (inode) nélkül (<code class="inline-code">0 0</code>)!',
+        placeholder: 'setquota -u janos ...',
+        officialSolution: 'setquota -u janos 51200 102400 0 0 /home',
+        explanation: 'A <code class="inline-code">setquota</code> szintaxisa: <code class="inline-code">setquota [-u] user bsoft bhard isoft ihard /mappa</code>. A blokkok <strong>1 KB (1024 bájt)</strong> méretűek: 50 MB = 51200, 100 MB = 102400!',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const warnings = [];
+          const matchedTags = [];
+          const missingTags = [];
+          if (!lines.length) return { isCorrect: false, matchedTags, missingTags: ['setquota -u janos 51200 102400 0 0 /home'], warnings: [] };
+
+          const p = parseCLI(lines[0]);
+          const cmdOk = p.cmd === 'setquota';
+          const flagsOk = [...p.flags].every(f => f === 'u');
+          // args: [user, bsoft, bhard, isoft, ihard, fs]
+          const [user, bsoft, bhard, isoft, ihard, fs] = p.args;
+
+          if (['50', '100', '50000', '100000'].includes(bsoft) || ['50', '100', '50000', '100000'].includes(bhard)) {
+            warnings.push('Mértékegység-csapda! A blokkok 1 KB (1024 bájt) méretűek: 50 MB = 51200, 100 MB = 102400 (nem 50/100 vagy 50000/100000).');
+          }
+
+          const userOk = user === 'janos';
+          const blocksOk = bsoft === '51200' && bhard === '102400';
+          const inodesOk = isoft === '0' && ihard === '0';
+          const fsOk = fs === '/home' && p.args.length === 6;
+
+          if (cmdOk) matchedTags.push('setquota'); else missingTags.push('setquota');
+          if (userOk) matchedTags.push('janos'); else missingTags.push('janos');
+          if (blocksOk) matchedTags.push('51200 102400'); else missingTags.push('51200 102400');
+          if (inodesOk) matchedTags.push('0 0'); else missingTags.push('0 0');
+          if (fsOk) matchedTags.push('/home'); else missingTags.push('/home');
+
+          return { isCorrect: cmdOk && flagsOk && userOk && blocksOk && inodesOk && fsOk, matchedTags, missingTags, warnings };
+        }
+      },
+      {
+        id: 16,
+        category: 'setquota • Inode korlát',
+        type: 'text',
+        prompt: 'Állíts be a <code class="inline-code">setquota</code> paranccsal <code class="inline-code">teszt</code> felhasználónak a <code class="inline-code">/home</code> partíción <strong>korlátlan tárhelyet</strong> (<code class="inline-code">0 0</code>), de <strong>500 soft</strong> és <strong>600 hard</strong> fájlszám-korlátot (inode)!',
+        placeholder: 'setquota -u teszt ...',
+        officialSolution: 'setquota -u teszt 0 0 500 600 /home',
+        explanation: 'Elöl a két blokk-korlát (<code>0 0</code> = korlátlan tárhely), utána a két inode-korlát (<code>500 600</code> = max. fájlszám), végül a fájlrendszer (<code>/home</code>).',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const warnings = [];
+          const matchedTags = [];
+          const missingTags = [];
+          if (!lines.length) return { isCorrect: false, matchedTags, missingTags: ['setquota -u teszt 0 0 500 600 /home'], warnings: [] };
+
+          const p = parseCLI(lines[0]);
+          const cmdOk = p.cmd === 'setquota';
+          const flagsOk = [...p.flags].every(f => f === 'u');
+          const [user, bsoft, bhard, isoft, ihard, fs] = p.args;
+
+          if (bsoft === '500' && bhard === '600') {
+            warnings.push('Felcserélted a blokk- és inode-korlátokat! Elöl a tárhely (0 0), utána a fájlszám/inode (500 600).');
+          }
+
+          const userOk = user === 'teszt';
+          const blocksOk = bsoft === '0' && bhard === '0';
+          const inodesOk = isoft === '500' && ihard === '600';
+          const fsOk = fs === '/home' && p.args.length === 6;
+
+          if (cmdOk) matchedTags.push('setquota'); else missingTags.push('setquota');
+          if (userOk) matchedTags.push('teszt'); else missingTags.push('teszt');
+          if (blocksOk) matchedTags.push('0 0'); else missingTags.push('0 0');
+          if (inodesOk) matchedTags.push('500 600'); else missingTags.push('500 600');
+          if (fsOk) matchedTags.push('/home'); else missingTags.push('/home');
+
+          return { isCorrect: cmdOk && flagsOk && userOk && blocksOk && inodesOk && fsOk, matchedTags, missingTags, warnings };
+        }
+      },
+      {
+        id: 17,
+        category: 'Elmélet • 0 érték (MCQ)',
+        type: 'mcq',
+        prompt: 'Mit jelent a <code class="inline-code">0</code> érték az <code class="inline-code">edquota</code> és <code class="inline-code">setquota</code> korlátmezőiben?',
+        options: [
+          { key: 'A', text: 'A felhasználó 0 bájtot használhat, tehát egyáltalán nem írhat a lemezre.' },
+          { key: 'B', text: 'Korlátlan (nincs beállítva korlát az adott mezőre).' },
+          { key: 'C', text: 'Az alapértelmezett 7 napos türelmi időt jelenti.' },
+          { key: 'D', text: 'A kvóta ki van kapcsolva a felhasználónak.' }
+        ],
+        correctOption: 'B',
+        officialSolution: 'B) Korlátlan (nincs beállítva korlát az adott mezőre).',
+        explanation: 'A kvótarendszerben a <code>0</code> mindig azt jelenti, hogy <strong>nincs korlát (korlátlan)</strong> — nem pedig azt, hogy 0 bájtot foglalhat.'
+      },
+      {
+        id: 18,
+        category: 'Elmélet • Soft vs Hard (MCQ)',
+        type: 'mcq',
+        prompt: 'Mi történik, ha egy felhasználó átlépi a <strong>soft limitet</strong>, de még a <strong>hard limit</strong> alatt marad?',
+        options: [
+          { key: 'A', text: 'A rendszer azonnal megtagadja a további írást.' },
+          { key: 'B', text: 'Elindul a türelmi idő (grace period, alapból 7 nap); addig még írhat a hard limitig, de ha lejár, a soft limit kemény korláttá válik.' },
+          { key: 'C', text: 'A rendszer automatikusan törli a legrégebbi fájljait.' },
+          { key: 'D', text: 'Semmi nem történik, mert a soft limit csak statisztikai célú.' }
+        ],
+        correctOption: 'B',
+        officialSolution: 'B) Elindul a türelmi idő (alapból 7 nap); addig még írhat a hard limitig, lejárta után a soft limit kemény korláttá válik.',
+        explanation: 'A <code>soft limit</code> figyelmeztetési küszöb: túllépésekor elindul a <code>grace period</code> (alapból 7 nap). Ha a felhasználó nem szabadít fel helyet a határidőig, többé nem tud új adatot írni.'
+      },
+      {
+        id: 19,
+        category: 'Kvóta jelentés (repquota)',
+        type: 'text',
+        prompt: 'Írj parancsot, amely az <strong>összes kvótázott fájlrendszer</strong> összes felhasználójának kvóta-összesítését (jelentését) kiírja!',
+        placeholder: 'repquota ...',
+        officialSolution: 'repquota -a  (vagy: repquota -au)',
+        explanation: 'A <code class="inline-code">repquota -a</code> (report quota all) minden kvótázott fájlrendszerre kiírja a felhasználói kvóta-összesítést (opcionálisan <code class="inline-code">-u</code>, <code class="inline-code">-g</code>, <code class="inline-code">-v</code>, <code class="inline-code">-s</code> kapcsolókkal).',
+        evaluate(raw) {
+          const lines = normalizeLines(raw);
+          const matchedTags = [];
+          const missingTags = [];
+          if (!lines.length) return { isCorrect: false, matchedTags, missingTags: ['repquota -a'], warnings: [] };
+
+          const p = parseCLI(lines[0]);
+          const cmdOk = p.cmd === 'repquota';
+          const hasA = p.flags.has('a');
+          const allowedFlags = new Set(['a', 'u', 'g', 'v', 's']);
+          const onlyAllowed = [...p.flags].every(f => allowedFlags.has(f));
+          const noArgs = p.args.length === 0;
+
+          if (cmdOk) matchedTags.push('repquota'); else missingTags.push('repquota');
+          if (hasA) matchedTags.push('-a'); else missingTags.push('-a');
+
+          return { isCorrect: cmdOk && hasA && onlyAllowed && noArgs, matchedTags, missingTags, warnings: [] };
+        }
+      },
+      {
+        id: 20,
+        category: 'Hibakeresés (MCQ)',
+        type: 'mcq',
+        prompt: 'Beírtad a <code class="inline-code">usrquota</code> opciót a <code class="inline-code">/home</code> sorába az <code class="inline-code">/etc/fstab</code> fájlban, elmentetted, majd rögtön kiadtad a <code class="inline-code">quotaon /home</code> parancsot, ami hibát adott / nem működik. Mi maradt ki?',
+        options: [
+          { key: 'A', text: 'A mount -o remount /home (újracsatolás) és/vagy a quotacheck -cugm /home (adatbázis fájlok létrehozása).' },
+          { key: 'B', text: 'A /etc/security/limits.conf fájl szerkesztése.' },
+          { key: 'C', text: 'Az edquota -t parancs lefuttatása a quotaon előtt.' },
+          { key: 'D', text: 'A repquota -a parancs lefuttatása.' }
+        ],
+        correctOption: 'A',
+        officialSolution: 'A) A mount -o remount /home és/vagy a quotacheck -cugm /home.',
+        explanation: 'Az <code>fstab</code> módosítása önmagában nem hat a már csatolt partícióra (kell a <code>mount -o remount /home</code>), és a <code>quotaon</code> nem tud elindulni az <code>aquota.user</code> fájl nélkül (kell a <code>quotacheck</code>).'
+      }
+    ];
+
+    // =========================================================
+    // 3. STATE & RENDERING
+    // =========================================================
+    const state = {
+      viewMode: 'all', // 'all' | 'single'
+      currentIndex: 0,
+      filterWrongOnly: false,
+      answers: {},
+      results: {},
+    };
+
+    const questionsContainer = document.getElementById('questionsContainer');
+    const progressBar = document.getElementById('progressBar');
+    const scoreText = document.getElementById('scoreText');
+    const percentText = document.getElementById('percentText');
+    const btnViewAll = document.getElementById('btnViewAll');
+    const btnViewSingle = document.getElementById('btnViewSingle');
+    const singleNav = document.getElementById('singleNav');
+    const singleCounter = document.getElementById('singleCounter');
+    const singleJumpGrid = document.getElementById('singleJumpGrid');
+    const btnPrevQ = document.getElementById('btnPrevQ');
+    const btnNextQ = document.getElementById('btnNextQ');
+    const filterBanner = document.getElementById('filterBanner');
+    const btnClearFilter = document.getElementById('btnClearFilter');
+    const toastMsg = document.getElementById('toastMsg');
+    const puskaPanel = document.getElementById('puskaPanel');
+
+    function showToast(text) {
+      toastMsg.textContent = text;
+      setTimeout(() => {
+        if (toastMsg.textContent === text) toastMsg.textContent = '';
+      }, 3000);
+    }
+
+    function getVisibleQuestions() {
+      if (!state.filterWrongOnly) return QUESTIONS;
+      return QUESTIONS.filter(q => {
+        const res = state.results[q.id];
+        return !res || !res.isCorrect;
+      });
+    }
+
+    function updateScoreUI() {
+      let score = 0;
+      for (const q of QUESTIONS) {
+        if (state.results[q.id]?.isCorrect) score++;
+      }
+      const pct = Math.round((score / QUESTIONS.length) * 100);
+      scoreText.textContent = `${score} / ${QUESTIONS.length}`;
+      percentText.textContent = `(${pct}%)`;
+      progressBar.style.width = `${pct}%`;
+    }
+
+    function evaluateQuestion(q) {
+      const raw = state.answers[q.id] || '';
+      if (q.type === 'mcq') {
+        const isCorrect = raw === q.correctOption;
+        state.results[q.id] = {
+          isCorrect,
+          matchedTags: isCorrect ? [`Válasz: ${q.correctOption}`] : [],
+          missingTags: isCorrect ? [] : [`Helyes: ${q.correctOption}`],
+          warnings: raw ? [] : ['Nem választottál opciót!'],
+        };
+      } else {
+        state.results[q.id] = q.evaluate(raw);
+      }
+      updateScoreUI();
+    }
+
+    function renderSingleNav(visibleList) {
+      if (state.viewMode !== 'single' || visibleList.length === 0) {
+        singleNav.classList.add('hidden');
+        return;
+      }
+      singleNav.classList.remove('hidden');
+      if (state.currentIndex >= visibleList.length) state.currentIndex = visibleList.length - 1;
+      if (state.currentIndex < 0) state.currentIndex = 0;
+
+      singleCounter.textContent = `${state.currentIndex + 1} / ${visibleList.length}`;
+      btnPrevQ.disabled = state.currentIndex === 0;
+      btnNextQ.disabled = state.currentIndex === visibleList.length - 1;
+
+      singleJumpGrid.innerHTML = '';
+      visibleList.forEach((q, idx) => {
+        const res = state.results[q.id];
+        const isCurrent = idx === state.currentIndex;
+        let cls = 'bg-[#0b1120] text-slate-400 border-[#1f2937] hover:border-slate-500';
+        if (res) {
+          cls = res.isCorrect
+            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+            : 'bg-rose-500/20 text-rose-300 border-rose-500/40';
+        }
+        if (isCurrent) cls += ' ring-2 ring-cyan-400 text-white';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-8 h-8 rounded-lg border font-mono text-xs font-semibold transition-all ${cls}`;
+        btn.textContent = String(q.id).padStart(2, '0');
+        btn.addEventListener('click', () => {
+          state.currentIndex = idx;
+          render();
+        });
+        singleJumpGrid.appendChild(btn);
+      });
+    }
+
+    function createQuestionCard(q) {
+      const res = state.results[q.id];
+      const ans = state.answers[q.id] || '';
+      const numStr = String(q.id).padStart(2, '0');
+
+      const card = document.createElement('section');
+      card.className = 'bg-[#111827] border border-[#1f2937] rounded-2xl p-5 shadow-lg transition-colors';
+      if (res) {
+        card.classList.add(res.isCorrect ? 'border-emerald-500/40' : 'border-rose-500/40');
+      }
+
+      const statusBadgeHtml = res
+        ? (res.isCorrect
+            ? `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✓ Helyes (1 p)</span>`
+            : `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">✗ Hibás (0 p)</span>`)
+        : `<span class="text-xs text-slate-500 font-mono">1 pont</span>`;
+
+      let inputHtml = '';
+      if (q.type === 'text') {
+        inputHtml = `
+          <input
+            type="text"
+            data-qid="${q.id}"
+            value="${ans.replace(/"/g, '&quot;')}"
+            placeholder="${q.placeholder}"
+            autocomplete="off"
+            spellcheck="false"
+            class="q-input w-full bg-[#0b1120] border border-[#1f2937] focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 rounded-xl px-4 py-3 font-mono text-sm text-slate-100 placeholder-slate-600 outline-none transition-colors"
+          />
+        `;
+      } else if (q.type === 'mcq') {
+        inputHtml = `<div class="space-y-2">` + q.options.map(opt => {
+          const checked = ans === opt.key;
+          let optBorder = checked ? 'border-cyan-500 bg-cyan-500/10' : 'border-[#1f2937] bg-[#0b1120] hover:border-slate-600';
+          if (res) {
+            if (opt.key === q.correctOption) optBorder = 'border-emerald-500/60 bg-emerald-500/10';
+            else if (checked && !res.isCorrect) optBorder = 'border-rose-500/60 bg-rose-500/10';
+          }
+          return `
+            <label class="flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${optBorder}">
+              <input type="radio" name="q_${q.id}" value="${opt.key}" data-qid="${q.id}" ${checked ? 'checked' : ''} class="q-radio mt-0.5 accent-cyan-400" />
+              <span class="text-sm text-slate-200"><strong class="font-mono text-cyan-400 mr-1.5">${opt.key})</strong>${opt.text}</span>
+            </label>
+          `;
+        }).join('') + `</div>`;
+      }
+
+      let feedbackHtml = '';
+      if (res) {
+        const warningsHtml = (res.warnings || []).map(w => `
+          <div class="flex items-start gap-2 bg-amber-500/10 border border-amber-500/30 text-amber-200 rounded-xl px-3.5 py-2.5 text-xs">
+            <span class="font-bold text-amber-400 shrink-0">⚠</span>
+            <span>${w}</span>
+          </div>
+        `).join('');
+
+        const tagsHtml = [
+          ...(res.matchedTags || []).map(t => `<span class="px-2 py-0.5 rounded-md font-mono text-xs bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✓ ${t}</span>`),
+          ...(res.missingTags || []).map(t => `<span class="px-2 py-0.5 rounded-md font-mono text-xs bg-rose-500/15 text-rose-300 border border-rose-500/30">✗ ${t}</span>`)
+        ].join('');
+
+        feedbackHtml = `
+          <div class="mt-4 pt-4 border-t border-[#1f2937] space-y-3">
+            ${warningsHtml}
+
+            <div class="bg-[#0b1120] border border-[#1f2937] rounded-xl p-3.5 space-y-2">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-cyan-400">Hivatalos mintamegoldás</div>
+              <pre class="font-mono text-xs sm:text-sm text-emerald-300 whitespace-pre-wrap">${q.officialSolution}</pre>
+              <p class="text-xs text-slate-300 leading-relaxed pt-1 border-t border-[#1f2937]">${q.explanation}</p>
+            </div>
+
+            ${tagsHtml ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[11px] text-slate-400 mr-1">Elemek:</span>${tagsHtml}</div>` : ''}
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <span class="text-xs text-slate-400">Kézi pontozás (felülbírálható):</span>
+              <div class="flex items-center gap-2">
+                <button type="button" data-override-val="1" class="btn-override px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${res.isCorrect ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-[#0b1120] text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/15'}">
+                  Helyes (+1 p)
+                </button>
+                <button type="button" data-override-val="0" class="btn-override px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${!res.isCorrect ? 'bg-rose-500 text-white border-rose-400' : 'bg-[#0b1120] text-rose-300 border-rose-500/30 hover:bg-rose-500/15'}">
+                  Hibás (0 p)
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      card.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-mono text-xs font-bold flex items-center justify-center">${numStr}</span>
+            <span class="px-2.5 py-0.5 rounded-md text-xs font-medium bg-[#1f2937] text-slate-300 border border-slate-700">${q.category}</span>
+          </div>
+          ${statusBadgeHtml}
+        </div>
+
+        <p class="text-sm sm:text-[15px] text-slate-100 leading-relaxed mb-4">${q.prompt}</p>
+
+        ${inputHtml}
+
+        <div class="mt-3 flex justify-end">
+          <button type="button" class="btn-check px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 transition-colors">
+            Ellenőrzés
+          </button>
+        </div>
+
+        ${feedbackHtml}
+      `;
+
+      const textInput = card.querySelector('.q-input');
+      if (textInput) {
+        textInput.addEventListener('input', (e) => {
+          state.answers[q.id] = e.target.value;
+        });
+        textInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            evaluateQuestion(q);
+            render();
+          }
+        });
+      }
+
+      card.querySelectorAll('.q-radio').forEach(radio => {
+        radio.addEventListener('change', (e) => {
+          state.answers[q.id] = e.target.value;
+        });
+      });
+
+      card.querySelector('.btn-check').addEventListener('click', () => {
+        evaluateQuestion(q);
+        render();
+      });
+
+      card.querySelectorAll('.btn-override').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.getAttribute('data-override-val') === '1';
+          if (state.results[q.id]) {
+            state.results[q.id].isCorrect = val;
+            updateScoreUI();
+            render();
+          }
+        });
+      });
+
+      return card;
+    }
+
+    function render() {
+      const visibleList = getVisibleQuestions();
+
+      if (state.filterWrongOnly) {
+        filterBanner.classList.remove('hidden');
+        filterBanner.classList.add('flex');
+      } else {
+        filterBanner.classList.add('hidden');
+        filterBanner.classList.remove('flex');
+      }
+
+      renderSingleNav(visibleList);
+      questionsContainer.innerHTML = '';
+
+      if (visibleList.length === 0) {
+        questionsContainer.innerHTML = `
+          <div class="bg-[#111827] border border-emerald-500/30 rounded-2xl p-8 text-center space-y-2">
+            <div class="text-emerald-400 font-bold text-lg">Minden feladat helyes!</div>
+            <p class="text-sm text-slate-400">Nincs több hibás (0 pontos) feladat.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const toRender = state.viewMode === 'single' ? [visibleList[state.currentIndex]] : visibleList;
+      toRender.forEach(q => questionsContainer.appendChild(createQuestionCard(q)));
+    }
+
+    // --- Event Listeners ---
+    btnViewAll.addEventListener('click', () => {
+      state.viewMode = 'all';
+      btnViewAll.className = 'px-3 py-1.5 text-xs font-medium rounded-md transition-colors bg-cyan-500/20 text-cyan-300 border border-cyan-500/30';
+      btnViewSingle.className = 'px-3 py-1.5 text-xs font-medium rounded-md transition-colors text-slate-400 hover:text-slate-200';
+      render();
+    });
+
+    btnViewSingle.addEventListener('click', () => {
+      state.viewMode = 'single';
+      btnViewSingle.className = 'px-3 py-1.5 text-xs font-medium rounded-md transition-colors bg-cyan-500/20 text-cyan-300 border border-cyan-500/30';
+      btnViewAll.className = 'px-3 py-1.5 text-xs font-medium rounded-md transition-colors text-slate-400 hover:text-slate-200';
+      render();
+    });
+
+    document.getElementById('btnTogglePuska').addEventListener('click', () => {
+      puskaPanel.classList.toggle('hidden');
+    });
+    document.getElementById('btnClosePuska').addEventListener('click', () => {
+      puskaPanel.classList.add('hidden');
+    });
+
+    btnPrevQ.addEventListener('click', () => {
+      if (state.currentIndex > 0) {
+        state.currentIndex--;
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+
+    btnNextQ.addEventListener('click', () => {
+      const visibleList = getVisibleQuestions();
+      if (state.currentIndex < visibleList.length - 1) {
+        state.currentIndex++;
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+
+    document.getElementById('btnEvaluateAll').addEventListener('click', () => {
+      QUESTIONS.forEach(q => evaluateQuestion(q));
+      render();
+      showToast('Teljes teszt kiértékelve!');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    document.getElementById('btnRetryWrong').addEventListener('click', () => {
+      const wrongIds = QUESTIONS.filter(q => state.results[q.id] && !state.results[q.id].isCorrect).map(q => q.id);
+      if (wrongIds.length === 0) {
+        showToast('Nincs kiértékelt hibás feladat!');
+        return;
+      }
+      wrongIds.forEach(id => {
+        delete state.answers[id];
+        delete state.results[id];
+      });
+      state.filterWrongOnly = true;
+      state.currentIndex = 0;
+      updateScoreUI();
+      render();
+      showToast(`${wrongIds.length} hibás feladat törölve — mehet újra!`);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    btnClearFilter.addEventListener('click', () => {
+      state.filterWrongOnly = false;
+      state.currentIndex = 0;
+      render();
+    });
+
+    document.getElementById('btnResetAll').addEventListener('click', () => {
+      state.answers = {};
+      state.results = {};
+      state.filterWrongOnly = false;
+      state.currentIndex = 0;
+      updateScoreUI();
+      render();
+      showToast('Teszt nullázva.');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    updateScoreUI();
+    render();
+  </script>
+</body>
+</html>

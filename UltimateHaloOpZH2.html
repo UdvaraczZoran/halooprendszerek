@@ -1,0 +1,2999 @@
+<!DOCTYPE html>
+<html lang="hu" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2. ZH Gyakorló Központ – Udvarácz Zorán</title>
+
+    <!-- Google Fonts: Inter (UI) & JetBrains Mono (parancsok, configok, válaszmezők) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            teal: '#00a896',
+                            sky: '#38bdf8',
+                            night: '#0b1120',
+                            card: '#111827',
+                            border: '#1f2937'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        /* Alapértelmezett görgetősáv és finom átmenetek */
+        html {
+            scroll-behavior: smooth;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.3);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(56, 189, 248, 0.55);
+        }
+        .dark body {
+            background-color: #0b1120;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#0b1120] dark:text-slate-100 font-sans antialiased min-h-screen transition-colors duration-200 selection:bg-[#38bdf8]/30 selection:text-slate-900 dark:selection:text-white">
+
+    <!-- =================================================================== -->
+    <!-- STICKY FELSŐ FEJLÉC                                                 -->
+    <!-- =================================================================== -->
+    <header class="sticky top-0 z-40 border-b border-slate-200/80 dark:border-[#1f2937] bg-white/90 dark:bg-[#0b1120]/90 backdrop-blur-md">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 space-y-3">
+
+            <!-- Felső sor: Cím + Időmérő + Téma váltó + Aktuális teszt nullázása -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <!-- Brand -->
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#00a896] to-[#38bdf8] text-white flex items-center justify-center shadow-md shadow-[#00a896]/25 shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="font-extrabold text-sm sm:text-base tracking-tight text-slate-900 dark:text-white truncate">
+                            2. ZH Gyakorló Központ – Udvarácz Zorán
+                        </h1>
+                        <p id="saveStatus" class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
+                            Automatikus mentés aktív
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Jobb oldali vezérlők -->
+                <div class="flex flex-wrap items-center gap-2 ml-auto">
+                    <!-- Beépített időmérő (30p visszaszámláló / Stopper) -->
+                    <div class="flex items-center gap-1.5 px-2 py-1 rounded-xl bg-slate-100 dark:bg-[#111827] border border-slate-200 dark:border-[#1f2937]">
+                        <button id="timerModeBtn" type="button" title="Váltás 30 perces visszaszámláló és stopper között"
+                            class="text-[11px] font-mono font-semibold px-2 py-1 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-[#00a896] dark:hover:text-[#38bdf8] border border-slate-200/80 dark:border-slate-700 transition-colors">
+                            30p ↓
+                        </button>
+                        <span id="timerDisplay" class="font-mono text-sm sm:text-base font-bold tabular-nums px-1.5 text-slate-800 dark:text-slate-100 min-w-[3.75rem] text-center">
+                            30:00
+                        </span>
+                        <button id="timerToggleBtn" type="button" title="Start / Szünet"
+                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#00a896] hover:bg-[#009484] text-white text-xs font-semibold transition-colors" aria-label="Időmérő indítása vagy szüneteltetése">
+                            <svg id="timerPlayIcon" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"></path>
+                            </svg>
+                            <svg id="timerPauseIcon" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M5.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75A.75.75 0 007.25 3h-1.5zM12.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75a.75.75 0 00-.75-.75h-1.5z"></path>
+                            </svg>
+                            <span id="timerToggleLabel" class="hidden sm:inline">Start</span>
+                        </button>
+                        <button id="timerResetBtn" type="button" title="Időmérő visszaállítása"
+                            class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors" aria-label="Időmérő visszaállítása">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Téma váltó -->
+                    <button id="themeToggleBtn" type="button" title="Világos / Sötét téma váltása"
+                        class="p-2.5 rounded-xl bg-slate-100 dark:bg-[#111827] border border-slate-200 dark:border-[#1f2937] text-slate-600 dark:text-slate-300 hover:text-[#00a896] dark:hover:text-[#38bdf8] transition-colors" aria-label="Téma váltása">
+                        <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                        </svg>
+                        <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                        </svg>
+                    </button>
+
+                    <!-- Aktuális teszt nullázása -->
+                    <button id="headerResetBtn" type="button" onclick="openResetModal()"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition-colors"
+                        title="Aktuális teszt válaszainak törlése">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                        </svg>
+                        <span class="hidden md:inline">Aktuális teszt nullázása</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3 fő navigációs fül -->
+            <nav aria-label="Fő szekciók" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <button id="navBtn-past" type="button" onclick="switchSection('past')"
+                    class="flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold transition-all">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                    </svg>
+                    <span class="truncate">Korábbi ZH-k (2021–2025)</span>
+                </button>
+
+                <button id="navBtn-pred" type="button" onclick="switchSection('pred')"
+                    class="flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold transition-all">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                    <span class="truncate">2026-os ZH-predikciók</span>
+                </button>
+
+                <button id="navBtn-topic" type="button" onclick="switchSection('topic')"
+                    class="flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold transition-all">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+                    </svg>
+                    <span class="truncate">Témakör szerinti gyakorlás</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- FŐ TARTALOM                                                         -->
+    <!-- =================================================================== -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+        <!-- SZEKCIÓ VÁLASZTÓ KÁRTYÁK / TÉMAKÖR SZŰRŐ PANEL (JS tölti fel) -->
+        <section id="selectorArea" class="space-y-4"></section>
+
+        <!-- AKTÍV FELADATSOR INFORMÁCIÓS ÉS PONTOZÁSI SÁV -->
+        <section id="examHeaderArea" class="hidden rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-[#1f2937] p-5 sm:p-6 shadow-sm space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="activeExamBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-mono font-semibold bg-[#00a896]/15 text-[#00a896] dark:text-[#38bdf8] border border-[#00a896]/30 dark:border-[#38bdf8]/30"></span>
+                        <span id="activeExamMeta" class="text-xs font-mono text-slate-500 dark:text-slate-400"></span>
+                    </div>
+                    <h2 id="activeExamTitle" class="mt-2 text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white"></h2>
+                    <p id="activeExamDesc" class="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400"></p>
+                </div>
+
+                <!-- Haladás indikátor -->
+                <div class="w-full md:w-56 shrink-0 rounded-xl bg-slate-50 dark:bg-[#0b1120] border border-slate-200 dark:border-[#1f2937] p-3.5">
+                    <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
+                        <span class="text-slate-600 dark:text-slate-400">Kitöltöttség</span>
+                        <span id="progressText" class="font-mono text-[#00a896] dark:text-[#38bdf8]">0 / 10</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                        <div id="progressBar" class="h-full rounded-full bg-gradient-to-r from-[#00a896] to-[#38bdf8] transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hivatalos ZH értékelési skála -->
+            <div class="pt-4 border-t border-slate-100 dark:border-[#1f2937]">
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs font-semibold">
+                    <div class="flex items-center justify-between sm:justify-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-200/70 dark:border-rose-500/20">
+                        <span class="font-mono">&lt;60%</span><span>Elégtelen (1)</span>
+                    </div>
+                    <div class="flex items-center justify-between sm:justify-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-500/20">
+                        <span class="font-mono">60%+</span><span>Elégséges (2)</span>
+                    </div>
+                    <div class="flex items-center justify-between sm:justify-center gap-1.5 px-3 py-2 rounded-xl bg-yellow-50 dark:bg-yellow-500/10 text-yellow-700 dark:text-yellow-300 border border-yellow-200/70 dark:border-yellow-500/20">
+                        <span class="font-mono">70%+</span><span>Közepes (3)</span>
+                    </div>
+                    <div class="flex items-center justify-between sm:justify-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-200/70 dark:border-sky-500/20">
+                        <span class="font-mono">80%+</span><span>Jó (4)</span>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1 flex items-center justify-between sm:justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-500/20">
+                        <span class="font-mono">90%+</span><span>Jeles (5)</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ÖSSZEFOGLALÓ EREDMÉNYKÁRTYA (Felső) -->
+        <section id="resultPanelTop" class="hidden rounded-2xl bg-white dark:bg-[#111827] border-2 border-[#00a896]/60 dark:border-[#38bdf8]/50 p-5 sm:p-6 shadow-lg space-y-4"></section>
+
+        <!-- KÉRDÉSEK LISTÁJA -->
+        <section id="questionsContainer" class="space-y-5" aria-label="Feladatok"></section>
+
+        <!-- ALSÓ MŰVELETI SÁV -->
+        <section id="bottomActionsArea" class="hidden rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-[#1f2937] p-5 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <button id="evaluateBtn" type="button" onclick="evaluateActiveExam()"
+                class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl text-sm sm:text-base font-bold bg-gradient-to-r from-[#00a896] to-[#0284c7] hover:brightness-110 active:scale-[0.99] text-white shadow-md shadow-[#00a896]/25 transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                </svg>
+                <span id="evaluateBtnText">Teszt kiértékelése</span>
+            </button>
+
+            <button type="button" onclick="openResetModal()"
+                class="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl text-sm font-semibold border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                </svg>
+                <span>Aktuális teszt nullázása</span>
+            </button>
+        </section>
+
+        <!-- ÖSSZEFOGLALÓ EREDMÉNYKÁRTYA (Alsó tükör, hogy alulról is látható legyen) -->
+        <section id="resultPanelBottom" class="hidden rounded-2xl bg-white dark:bg-[#111827] border-2 border-[#00a896]/60 dark:border-[#38bdf8]/50 p-5 sm:p-6 shadow-lg space-y-4"></section>
+
+        <!-- LÁBLÉC -->
+        <footer class="text-center text-xs text-slate-500 dark:text-slate-500 pt-2 pb-8">
+            Hálózati operációs rendszerek (GKNB_TATM011) • 2. ZH Gyakorló Központ • Minden válasz helyben mentődik a böngészőben
+        </footer>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- EGYEDI MEGERŐSÍTŐ MODAL (confirm() helyett)                         -->
+    <!-- =================================================================== -->
+    <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+        <div class="w-full max-w-md rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-[#1f2937] p-6 shadow-2xl">
+            <div class="flex items-start gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h3 id="resetModalTitle" class="text-lg font-bold text-slate-900 dark:text-white">Aktuális teszt nullázása</h3>
+                    <p id="resetModalDesc" class="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
+                        Biztosan törölni szeretnéd az aktuális feladatsor összes beírt válaszát és értékelését? A többi teszt eredménye megmarad.
+                    </p>
+                </div>
+            </div>
+            <div class="mt-6 flex items-center justify-end gap-2.5">
+                <button type="button" onclick="closeResetModal()"
+                    class="px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    Mégse
+                </button>
+                <button type="button" onclick="confirmResetActiveExam()"
+                    class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white shadow-sm transition-colors">
+                    Igen, nullázás
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST ÉRTESÍTÉSEK KONTÉNERE -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+    <!-- =================================================================== -->
+    <!-- ALKALMAZÁS LOGIKA                                                   -->
+    <!-- =================================================================== -->
+    <script>
+        /**
+         * Inline kód formázó segédfüggvény.
+         */
+        function c(text) {
+            return `<code class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800/90 font-mono text-[#00897b] dark:text-[#38bdf8] text-[0.9em] border border-slate-200/80 dark:border-slate-700/70">${text}</code>`;
+        }
+
+        /**
+         * =====================================================================
+         * 1. TÉMAKÖRÖK DEFINÍCIÓJA
+         * =====================================================================
+         */
+        const TOPICS = [
+            { id: 'naplozas', name: 'Rendszernaplózás (sysklogd, syslog-ng, logger)' },
+            { id: 'szolgaltatasok', name: 'Szolgáltatások, portok & biztonság' },
+            { id: 'dhcp', name: 'DHCP szerver' },
+            { id: 'dns', name: 'DNS / BIND' },
+            { id: 'ssh', name: 'SSH & SCP' },
+            { id: 'ftp', name: 'ProFTPD & TFTP' },
+            { id: 'samba', name: 'Samba' },
+            { id: 'apache', name: 'Apache2 webszerver' },
+            { id: 'squid', name: 'Squid Proxy & NAT' },
+            { id: 'mail', name: 'Postfix & Courier' },
+            { id: 'egyeb', name: 'Licencek & OpenBSD' }
+        ];
+
+        const TOPIC_NAME_MAP = Object.fromEntries(TOPICS.map(t => [t.id, t.name]));
+
+        /**
+         * =====================================================================
+         * 2. TELJES FELADATBANK (KORÁBBI ZH-K + 2026 PREDIKCIÓK + EXTRA KÉRDÉSEK)
+         * =====================================================================
+         * Minden szabálycsoportnál a `patterns` tömbben bármelyik alternatíva
+         * egyezése teljesíti a csoportot (kis-/nagybetű, szóköz és ékezet függetlenül).
+         */
+        const EXAMS = {
+            /* ---------------- KORÁBBI ZH-K (2021–2025) ---------------- */
+            past_2025a: {
+                id: 'past_2025a',
+                section: 'past',
+                shortTitle: '2025. 12. 01. – A csoport',
+                badge: '2025 • A csoport',
+                title: '2025. 12. 01. – 2. ZH (A csoport)',
+                description: 'Hivatalos 2025-ös A csoportos 2. ZH feladatsor (10 feladat, 10 pont).',
+                questions: [
+                    {
+                        uid: '2025a_1',
+                        topic: 'naplozas',
+                        topicBadge: 'sysklogd',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `A ${c('sysklogd')} naplózó használata esetén melyik fájlba és mit ír be, ha azt szeretné elérni, hogy minden vészhelyzeti hibáról minden bejelentkezett felhasználó azonnal értesítést kapjon?`,
+                        placeholder: 'Fájl elérési útja és a beírandó sor...',
+                        solutionIntro: `A ${c('/etc/syslog.conf')} fájlba:`,
+                        solutionCode: '*.emerg *',
+                        explanation: `A ${c('*.emerg')} minden szolgáltatás vészhelyzeti üzenetét jelöli (elfogadható a ${c('*.=emerg')} is), a jobb oldali ${c('*')} pedig minden bejelentkezett felhasználó termináljára kiírja az üzenetet.`,
+                        rules: [
+                            { label: '/etc/syslog.conf', patterns: ['/etc/syslog.conf', 'syslog.conf'] },
+                            { label: '*.emerg', patterns: ['*.emerg', '*.=emerg'] },
+                            { label: '* (minden user)', regex: /\*\.(?:=)?emerg\s+\*/i }
+                        ]
+                    },
+                    {
+                        uid: '2025a_2',
+                        topic: 'dhcp',
+                        topicBadge: 'DHCP',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `Mit eredményez a ${c('default-lease-time 900')} beállítás a megismert DHCP szerver konfigurációs fájljában?`,
+                        placeholder: 'Írd le röviden a hatását...',
+                        solutionIntro: 'Ha a kliens nem ad meg konkrét időtartamot a kérésben, akkor <strong>15 perc (900 másodperc)</strong> lesz a bérleti idő.',
+                        solutionCode: null,
+                        explanation: `A DHCP konfigurációban az idők másodpercben értendők (900 s = 15 perc). Fontos megkülönböztetni a ${c('max-lease-time')}-tól.`,
+                        rules: [
+                            { label: '15 perc / 900 mp', patterns: ['15', '900'] },
+                            { label: 'bérleti idő', patterns: ['berlet', 'lease', 'idotartam', 'ideig'] },
+                            { label: 'alapértelmezett / nem kér', patterns: ['nem ad', 'nem ker', 'alapertelmez', 'default'] }
+                        ]
+                    },
+                    {
+                        uid: '2025a_3',
+                        topic: 'dns',
+                        topicBadge: 'BIND',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 5,
+                        questionHtml: `Mit ír a BIND megfelelő konfigurációs állományába ahhoz, hogy a ${c('solarsystem.com')} zónát a ${c('/var/named/solarsystem.com')} fájl alapján oldja fel?`,
+                        placeholder: 'zone "solarsystem.com" {\n    ...\n};',
+                        solutionIntro: 'A BIND konfigurációs állományába:',
+                        solutionCode: 'zone "solarsystem.com" {\n    type master;\n    file "/var/named/solarsystem.com";\n};',
+                        explanation: `Ne felejtsd le a sorok végéről és a záró kapcsos zárójel utánról a pontosvesszőt (${c('};')}).`,
+                        rules: [
+                            { label: 'zone "solarsystem.com"', patterns: ['solarsystem.com'] },
+                            { label: 'type master', patterns: ['type master'] },
+                            { label: 'file "/var/named/solarsystem.com"', patterns: ['/var/named/solarsystem.com'] }
+                        ]
+                    },
+                    {
+                        uid: '2025a_4',
+                        topic: 'dns',
+                        topicBadge: 'BIND',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: `Adja meg a ${c('solarsystem.com')} zóna zónafájljában, hogy az ${c('earth')} nevű számítógép IPv4 címe ${c('20.25.12.1')}. (Elég a kérdéses sor.)`,
+                        placeholder: 'pl. earth IN A ...',
+                        solutionIntro: 'A zónafájl kérdéses sora:',
+                        solutionCode: 'earth IN A 20.25.12.1',
+                        explanation: `IPv4 címhez ${c('A')} rekord kell.`,
+                        rules: [
+                            { label: 'earth', regex: /\bearth\b/i },
+                            { label: 'A rekord', regex: /\ba\b/i },
+                            { label: '20.25.12.1', patterns: ['20.25.12.1'] }
+                        ]
+                    },
+                    {
+                        uid: '2025a_5',
+                        topic: 'ssh',
+                        topicBadge: 'SSH',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: `Ön éppen most generált egy DSA kulcspárt ssh-hoz. A kulcspár megfelelő tagját helyezze el a megfelelő helyre ahhoz, hogy a ${c('hp2')} gépre ${c('diak')} felhasználóként jelszó nélkül tudjon belépni. A következő prompttól indul:`,
+                        prompt: 'root@fekete2:/var#',
+                        placeholder: 'Írd ide a parancsot...',
+                        solutionIntro: 'A publikus kulcs átmásolása:',
+                        solutionCode: 'ssh-copy-id -i ~/.ssh/id_dsa.pub diak@hp2',
+                        explanation: `Mindig a publikus (${c('.pub')}) kulcsot másoljuk át a távoli gépre!`,
+                        rules: [
+                            { label: 'ssh-copy-id', patterns: ['ssh-copy-id'] },
+                            { label: 'id_dsa.pub', patterns: ['id_dsa.pub'] },
+                            { label: 'diak@hp2', patterns: ['diak@hp2'] }
+                        ]
+                    },
+                    {
+                        uid: '2025a_6',
+                        topic: 'naplozas',
+                        topicBadge: 'syslog-ng',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: 'Indítsa újra a megismert <u>újabb fajta</u> naplózót.',
+                        placeholder: 'Írd ide a parancsot...',
+                        solutionIntro: 'Az újabb fajta naplózó a <code>syslog-ng</code>:',
+                        solutionCode: 'systemctl restart syslog-ng',
+                        explanation: `Elfogadható a régi ${c('/etc/init.d/syslog-ng restart')} vagy ${c('service syslog-ng restart')} is, de modern rendszeren a ${c('systemctl restart syslog-ng')} az ajánlott.`,
+                        rules: [
+                            { label: 'systemctl / service / init.d', patterns: ['systemctl', 'service', '/etc/init.d/syslog-ng'] },
+                            { label: 'restart', regex: /\brestart\b/i },
+                            { label: 'syslog-ng', patterns: ['syslog-ng'] }
+                        ]
+                    },
+                    {
+                        uid: '2025a_7',
+                        topic: 'ftp',
+                        topicBadge: 'ProFTPD',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `Proftpd-nél mit és hova ír be ahhoz, hogy a ${c('joska')} nevű felhasználó ne tudjon FTP-vel belépni?`,
+                        placeholder: 'Fájl elérési útja és a beírandó név...',
+                        solutionIntro: `Az ${c('/etc/ftpusers')} fájlba írom be azt, hogy ${c('joska')}.`,
+                        solutionCode: '/etc/ftpusers -> joska',
+                        explanation: `Az ${c('/etc/ftpusers')} a ProFTPD tiltólistája.`,
+                        rules: [
+                            { label: '/etc/ftpusers', patterns: ['/etc/ftpusers', 'ftpusers'] },
+                            { label: 'joska', patterns: ['joska'] }
+                        ]
+                    },
+                    {
+                        uid: '2025a_8',
+                        topic: 'apache',
+                        topicBadge: 'Apache2',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: `Engedélyezze Apache2 alatt a ${c('userdir')} modult. (Az újraindítást nem kérjük.)`,
+                        placeholder: 'Írd ide a parancsot...',
+                        solutionIntro: 'Modul engedélyezése:',
+                        solutionCode: 'a2enmod userdir',
+                        explanation: `Modul engedélyezése: ${c('a2enmod')}, letiltása: ${c('a2dismod')}.`,
+                        rules: [
+                            { label: 'a2enmod', patterns: ['a2enmod'] },
+                            { label: 'userdir', patterns: ['userdir'] }
+                        ]
+                    },
+                    {
+                        uid: '2025a_9',
+                        topic: 'mail',
+                        topicBadge: 'Postfix',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: 'Mit eredményez a postfix konfigurációs fájljában a következő bejegyzés?',
+                        snippet: 'mydestination = mailbox.kutya.hu',
+                        placeholder: 'Írd le, milyen leveleket fogad a szerver...',
+                        solutionIntro: `A szerver a ${c('&lt;felhasználónév&gt;@mailbox.kutya.hu')} címekre érkező leveleket fogadja (tekinti sajátjának).`,
+                        solutionCode: null,
+                        explanation: `A ${c('mydestination')} adja meg, mely domainekre érkező leveleket kézbesít helyben a Postfix.`,
+                        rules: [
+                            { label: 'mailbox.kutya.hu', patterns: ['mailbox.kutya.hu'] },
+                            { label: 'fogad / sajátjának tekint / helyi', patterns: ['fogad', 'sajat', 'helyi', 'kezbesit', 'erkezo'] }
+                        ]
+                    },
+                    {
+                        uid: '2025a_10',
+                        topic: 'egyeb',
+                        topicBadge: 'Licencek',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 3,
+                        questionHtml: 'Hasonlítsa össze a GPL és a BSD licenceket!',
+                        placeholder: 'Miben közösek és miben különböznek?',
+                        solutionIntro: 'Mindkettő <strong>szabad szoftver</strong> licenc, de a GPL <strong>copyleftes</strong> (a származékos termék is szabad szoftver marad), míg a BSD licenc <strong>permisszív</strong> (a származékos termék nem feltétlenül marad szabad szoftver).',
+                        solutionCode: null,
+                        explanation: 'A két legfontosabb kulcsszó: GPL = copyleft, BSD = permisszív (megengedő).',
+                        rules: [
+                            { label: 'szabad szoftver', patterns: ['szabad'] },
+                            { label: 'copyleft', patterns: ['copyleft'] },
+                            { label: 'permisszív / zárt is lehet', patterns: ['permissziv', 'megengedo', 'nem feltetlen', 'zart'] }
+                        ]
+                    }
+                ]
+            },
+
+            past_2025b: {
+                id: 'past_2025b',
+                section: 'past',
+                shortTitle: '2025. 12. 01. – B csoport',
+                badge: '2025 • B csoport',
+                title: '2025. 12. 01. – 2. ZH (B csoport)',
+                description: 'Hivatalos 2025-ös B csoportos 2. ZH feladatsor (10 feladat, 10 pont).',
+                questions: [
+                    {
+                        uid: '2025b_1',
+                        topic: 'naplozas',
+                        topicBadge: 'sysklogd',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: `Mit ír a ${c('sysklogd')} konfigurációs fájljába, ha azt szeretné elérni, hogy a levelezéssel kapcsolatos minden pontosan figyelmeztetés szintű üzenet a ${c('/var/log/warnings.log')} fájlba naplózásra kerüljön?`,
+                        placeholder: 'pl. mail.=warning ...',
+                        solutionIntro: 'A <code>/etc/syslog.conf</code> fájlba:',
+                        solutionCode: 'mail.=warning /var/log/warnings.log',
+                        explanation: `A ${c('=')} operátor jelöli, hogy <strong>pontosan</strong> az adott szintű üzeneteket naplózza (ne a súlyosabbakat is).`,
+                        rules: [
+                            { label: 'mail.=warning', patterns: ['mail.=warning', 'mail.=warn'] },
+                            { label: '/var/log/warnings.log', patterns: ['/var/log/warnings.log'] }
+                        ]
+                    },
+                    {
+                        uid: '2025b_2',
+                        topic: 'dhcp',
+                        topicBadge: 'DHCP',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 5,
+                        questionHtml: `Mit ír a megismert DHCP szerver konfigurációs állományába ahhoz, hogy a (${c('hp5')} nevű) ${c('00:c0:ab:ba:ba:ba')} MAC című számítógép mindig a ${c('20.25.12.1')} IP címet kapja?`,
+                        placeholder: 'host hp5 {\n    ...\n}',
+                        solutionIntro: 'A DHCP host blokk:',
+                        solutionCode: 'host hp5 {\n    hardware ethernet 00:c0:ab:ba:ba:ba;\n    fixed-address 20.25.12.1;\n}',
+                        explanation: `A ${c('hardware ethernet')} és ${c('fixed-address')} sorok végén kötelező a pontosvessző.`,
+                        rules: [
+                            { label: 'host hp5', patterns: ['host hp5'] },
+                            { label: 'hardware ethernet 00:c0:ab:ba:ba:ba', patterns: ['hardware ethernet', '00:c0:ab:ba:ba:ba'] },
+                            { label: '00:c0:ab:ba:ba:ba', patterns: ['00:c0:ab:ba:ba:ba'] },
+                            { label: 'fixed-address 20.25.12.1', patterns: ['fixed-address'] },
+                            { label: '20.25.12.1', patterns: ['20.25.12.1'] }
+                        ]
+                    },
+                    {
+                        uid: '2025b_3',
+                        topic: 'szolgaltatasok',
+                        topicBadge: 'Szolgáltatások',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: 'Derítse ki egy megfelelő paranccsal, hogy milyen program nyújt szolgáltatást a 80-as TCP porton.',
+                        placeholder: 'Írd ide a parancsot...',
+                        solutionIntro: 'A tárgyon tanult parancs:',
+                        solutionCode: 'fuser -vn tcp 80',
+                        explanation: `A jegyzetben a ${c('fuser -vn tcp 80')} szerepel (gyakorlatban a ${c('ss -tulnp')}, ${c('netstat -tulnp')} vagy ${c('lsof -i :80')} is használatos).`,
+                        rules: [
+                            { label: 'fuser / ss / netstat / lsof', patterns: ['fuser', 'ss ', 'netstat', 'lsof'] },
+                            { label: '80', regex: /(?:^|[\s:/])80(?:\b|$)/ }
+                        ]
+                    },
+                    {
+                        uid: '2025b_4',
+                        topic: 'dns',
+                        topicBadge: 'BIND',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: `Adja meg a ${c('szazholdaspagony.hu')} zóna zónafájljában, hogy a ${c('fules')} nevű számítógép IPv6 címe ${c('2001:db8:2025:1201:1210::1')}. (Elég a kérdéses sor.)`,
+                        placeholder: 'pl. fules IN AAAA ...',
+                        solutionIntro: 'Az IPv6 rekord sora:',
+                        solutionCode: 'fules IN AAAA 2001:db8:2025:1201:1210::1',
+                        explanation: `IPv6 címhez mindig ${c('AAAA')} rekordot használunk.`,
+                        rules: [
+                            { label: 'fules', regex: /\bfules\b/i },
+                            { label: 'AAAA', regex: /\baaaa\b/i },
+                            { label: '2001:db8:2025:1201:1210::1', patterns: ['2001:db8:2025:1201:1210::1'] }
+                        ]
+                    },
+                    {
+                        uid: '2025b_5',
+                        topic: 'ssh',
+                        topicBadge: 'SSH',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: 'Generáljon 4096 bites RSA kulcspárt.',
+                        placeholder: 'Írd ide a parancsot...',
+                        solutionIntro: 'RSA kulcspár generálása:',
+                        solutionCode: 'ssh-keygen -t rsa -b 4096',
+                        explanation: `A ${c('-t')} a kulcstípust, a ${c('-b')} a bitméretet adja meg.`,
+                        rules: [
+                            { label: 'ssh-keygen', patterns: ['ssh-keygen'] },
+                            { label: '-t rsa', regex: /(?:^|\s)-t\s+rsa(?:\s|$)/i },
+                            { label: '-b 4096', regex: /(?:^|\s)-b\s+4096(?:\s|$)/i }
+                        ]
+                    },
+                    {
+                        uid: '2025b_6',
+                        topic: 'ftp',
+                        topicBadge: 'ProFTPD',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: 'Hol található és milyen nevű fájlban tudja beállítani a megismert FTP szervert?',
+                        placeholder: '/etc/...',
+                        solutionIntro: 'A ProFTPD fő konfigurációs fájlja:',
+                        solutionCode: '/etc/proftpd/proftpd.conf',
+                        explanation: 'Debian alapú rendszereken a ProFTPD beállításai ebben a fájlban vannak.',
+                        rules: [
+                            { label: '/etc/proftpd/proftpd.conf', patterns: ['/etc/proftpd/proftpd.conf'] }
+                        ]
+                    },
+                    {
+                        uid: '2025b_7',
+                        topic: 'ftp',
+                        topicBadge: 'ProFTPD',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `A fenti fájlban mit eredményez a ${c('DisplayChdir .message true')} bejegyzés?`,
+                        placeholder: 'Írd le a beállítás hatását...',
+                        solutionIntro: `Amikor a felhasználó <strong>először lép be egy könyvtárba</strong>, kiíródik számára az ott található ${c('.message')} fájl tartalma.`,
+                        solutionCode: null,
+                        explanation: `A ${c('true')} paraméter nélkül minden egyes belépéskor megjelenítené.`,
+                        rules: [
+                            { label: 'először / első', patterns: ['eloszor', 'elso'] },
+                            { label: 'könyvtár / mappa', patterns: ['konyvtar', 'mappa'] },
+                            { label: '.message / fájl', patterns: ['.message', 'fajl'] }
+                        ]
+                    },
+                    {
+                        uid: '2025b_8',
+                        topic: 'apache',
+                        topicBadge: 'Apache2',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `Apache2 webszervernél mit eredményez a ${c('ServerAdmin wg@kutya.hu')} beállítás?`,
+                        placeholder: 'Írd le, hol és milyen feltétellel jelenik meg...',
+                        solutionIntro: `A ${c('wg@kutya.hu')} e-mail cím rákerül a szerver által generált oldalakra (pl. hibaoldalakra), amennyiben ezt a ${c('ServerSignature Email')} direktívával engedélyeztük.`,
+                        solutionCode: null,
+                        explanation: `A ${c('ServerSignature Email')} feltétel megemlítése kiemelten fontos!`,
+                        rules: [
+                            { label: 'wg@kutya.hu', patterns: ['wg@kutya.hu'] },
+                            { label: 'generált / hibaoldal', patterns: ['generalt', 'hibaoldal', 'oldal'] },
+                            { label: 'ServerSignature Email', patterns: ['serversignature'] }
+                        ]
+                    },
+                    {
+                        uid: '2025b_9',
+                        topic: 'mail',
+                        topicBadge: 'Postfix',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: 'Mit eredményez a postfix konfigurációs fájljában a következő bejegyzés?',
+                        snippet: 'mynetworks = 192.168.0.0/24',
+                        placeholder: 'Írd le, kik küldhetnek levelet...',
+                        solutionIntro: `A szerver a ${c('192.168.0.0/24')} hálózatba tartozó IP-című kliensektől vesz át levelet kézbesítésre (nekik relay-ezik).`,
+                        solutionCode: null,
+                        explanation: 'A megbízható klienshálózatokat adja meg, ahonnan hitelesítés nélkül is továbbítja a leveleket.',
+                        rules: [
+                            { label: '192.168.0.0/24', patterns: ['192.168.0.0/24'] },
+                            { label: 'átvesz / kézbesít / relay / továbbít', patterns: ['vesz at', 'atvesz', 'kezbesit', 'relay', 'tovabbit', 'kuld'] }
+                        ]
+                    },
+                    {
+                        uid: '2025b_10',
+                        topic: 'egyeb',
+                        topicBadge: 'OpenBSD',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 3,
+                        questionHtml: 'Mit tud az OpenBSD kétszintű particionálásáról?',
+                        placeholder: 'Ismertesd a két szintet és a láthatóságukat...',
+                        solutionIntro: `Az első szint az ${c('fdisk')} (ezt a többi operációs rendszer is látja), a második szint a ${c('disklabel')} (ez az OpenBSD partícióját bontja további részekre, és ezt a többi OS már nem látja).`,
+                        solutionCode: null,
+                        explanation: `Mindkét szint neve (${c('fdisk')}, ${c('disklabel')}) és a más OS-ek általi láthatóságuk a kulcs.`,
+                        rules: [
+                            { label: 'fdisk', patterns: ['fdisk'] },
+                            { label: 'disklabel', patterns: ['disklabel'] },
+                            { label: 'többi OS látja / nem látja', patterns: ['latja', 'tobbi', 'mas'] }
+                        ]
+                    }
+                ]
+            },
+
+            past_2024a: {
+                id: 'past_2024a',
+                section: 'past',
+                shortTitle: '2024. 11. 25. – A csoport',
+                badge: '2024 • A csoport',
+                title: '2024. 11. 25. – 2. ZH (A csoport)',
+                description: 'Hivatalos 2024-es A csoportos 2. ZH feladatsor (10 feladat, 10 pont).',
+                questions: [
+                    {
+                        uid: '2024a_1',
+                        topic: 'naplozas',
+                        topicBadge: 'sysklogd',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `A ${c('sysklogd')} naplózó használata esetén melyik fájlba és mit ír be, ha azt szeretné elérni, hogy a rendszergazda (amennyiben be van jelentkezve) azonnal értesítést kapjon a kernel minden kritikus szintű és annál súlyosabb hibájáról?`,
+                        placeholder: 'Fájl elérési útja és a beírandó sor...',
+                        solutionIntro: `A ${c('/etc/syslog.conf')} fájlba:`,
+                        solutionCode: 'kern.crit root',
+                        explanation: `A cél mezőben megadott felhasználónév (${c('root')}) esetén a bejelentkezett felhasználó termináljára érkezik az üzenet.`,
+                        rules: [
+                            { label: '/etc/syslog.conf', patterns: ['/etc/syslog.conf', 'syslog.conf'] },
+                            { label: 'kern.crit', patterns: ['kern.crit'] },
+                            { label: 'root', regex: /\broot\b/i }
+                        ]
+                    },
+                    {
+                        uid: '2024a_2',
+                        topic: 'dhcp',
+                        topicBadge: 'DHCP',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 5,
+                        questionHtml: `Mit ír a megismert DHCP szerver konfigurációs állományába ahhoz, hogy a (${c('pc2')} nevű) ${c('00:11:22:33:44:55:66')} MAC című számítógép mindig a ${c('192.0.2.112')} IP címet kapja?`,
+                        placeholder: 'host pc2 {\n    ...\n}',
+                        solutionIntro: 'A DHCP host blokk:',
+                        solutionCode: 'host pc2 {\n    hardware ethernet 00:11:22:33:44:55:66;\n    fixed-address 192.0.2.112;\n}',
+                        explanation: 'Az eredeti feladatlapon elírásként 7 bájtos MAC szerepelt; a szintaxis a lényeges.',
+                        rules: [
+                            { label: 'host pc2', patterns: ['host pc2'] },
+                            { label: 'hardware ethernet', patterns: ['hardware ethernet'] },
+                            { label: 'fixed-address', patterns: ['fixed-address'] },
+                            { label: '192.0.2.112', patterns: ['192.0.2.112'] }
+                        ]
+                    },
+                    {
+                        uid: '2024a_3',
+                        topic: 'dns',
+                        topicBadge: 'BIND',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 5,
+                        questionHtml: `Mit ír a BIND megfelelő konfigurációs állományába ahhoz, hogy a ${c('roadrunner.com')} zónát a ${c('/var/named/roadrunner.com')} fájl alapján oldja fel?`,
+                        placeholder: 'zone "roadrunner.com" {\n    ...\n};',
+                        solutionIntro: 'A BIND zónadefiníció:',
+                        solutionCode: 'zone "roadrunner.com" {\n    type master;\n    file "/var/named/roadrunner.com";\n};',
+                        explanation: `Figyelj a záró pontosvesszőre (${c('};')})!`,
+                        rules: [
+                            { label: 'zone', regex: /\bzone\b/i },
+                            { label: 'roadrunner.com', patterns: ['roadrunner.com'] },
+                            { label: 'type master', patterns: ['type master'] },
+                            { label: '/var/named/roadrunner.com', patterns: ['/var/named/roadrunner.com'] }
+                        ]
+                    },
+                    {
+                        uid: '2024a_4',
+                        topic: 'dns',
+                        topicBadge: 'BIND',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: `Adja meg a ${c('roadrunner.com')} zóna zónafájljában, hogy a ${c('coyote')} nevű számítógép IPv6 címe ${c('2001:db8::99')}. (Elég a kérdéses sor.)`,
+                        placeholder: 'pl. coyote IN AAAA ...',
+                        solutionIntro: 'Az AAAA rekord:',
+                        solutionCode: 'coyote IN AAAA 2001:db8::99',
+                        explanation: `IPv6 = ${c('AAAA')}.`,
+                        rules: [
+                            { label: 'coyote', regex: /\bcoyote\b/i },
+                            { label: 'AAAA', regex: /\baaaa\b/i },
+                            { label: '2001:db8::99', patterns: ['2001:db8::99'] }
+                        ]
+                    },
+                    {
+                        uid: '2024a_5',
+                        topic: 'ssh',
+                        topicBadge: 'SSH',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: 'Generáljon 2048 bites RSA kulcspárt.',
+                        placeholder: 'Írd ide a parancsot...',
+                        solutionIntro: 'Kulcspár generálása:',
+                        solutionCode: 'ssh-keygen -t rsa -b 2048',
+                        explanation: `Ma már legalább 4096 bit vagy ${c('ed25519')} ajánlott, de a feladat kifejezetten 2048 bites RSA-t kér.`,
+                        rules: [
+                            { label: 'ssh-keygen', patterns: ['ssh-keygen'] },
+                            { label: '-t rsa', regex: /(?:^|\s)-t\s+rsa(?:\s|$)/i },
+                            { label: '-b 2048', regex: /(?:^|\s)-b\s+2048(?:\s|$)/i }
+                        ]
+                    },
+                    {
+                        uid: '2024a_6',
+                        topic: 'ssh',
+                        topicBadge: 'SSH',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: 'Indítsa újra a megismert ssh szervert.',
+                        placeholder: 'Írd ide a parancsot...',
+                        solutionIntro: 'SSH szolgáltatás újraindítása:',
+                        solutionCode: 'systemctl restart ssh',
+                        explanation: `Debianon ${c('ssh')} a szolgáltatás neve (elfogadható ${c('sshd')}, ${c('service ssh restart')} és ${c('/etc/init.d/ssh restart')} is).`,
+                        rules: [
+                            { label: 'systemctl / service / init.d', patterns: ['systemctl', 'service', '/etc/init.d/ssh'] },
+                            { label: 'restart', regex: /\brestart\b/i },
+                            { label: 'ssh / sshd', regex: /\bsshd?\b/i }
+                        ]
+                    },
+                    {
+                        uid: '2024a_7',
+                        topic: 'ftp',
+                        topicBadge: 'ProFTPD',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `Proftpd-nél mit eredményez, ha a ${c('pista')} nevű felhasználó benne van a ${c('/etc/ftpusers')} fájlban?`,
+                        placeholder: 'Írd le a hatását...',
+                        solutionIntro: `A ${c('pista')} nevű felhasználó <strong>nem tud FTP-vel bejelentkezni</strong>.`,
+                        solutionCode: null,
+                        explanation: `Az ${c('/etc/ftpusers')} a tiltott felhasználók listája.`,
+                        rules: [
+                            { label: 'pista', patterns: ['pista'] },
+                            { label: 'nem / tiltva', patterns: ['nem', 'tilt', 'megtagad'] },
+                            { label: 'belép / bejelentkez / ftp', patterns: ['belep', 'bejelentkez', 'ftp'] }
+                        ]
+                    },
+                    {
+                        uid: '2024a_8',
+                        topic: 'dns',
+                        topicBadge: 'BIND',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `Mit és hova kell bejegyeznem, ha a ${c('www.roadrunner.com')} oldalt a ${c('web.hosting.com')} szerverrel szeretném kiszolgálni?`,
+                        placeholder: 'Zónafájl és a CNAME rekord...',
+                        solutionIntro: `A ${c('roadrunner.com')} zóna zónafájljába:`,
+                        solutionCode: 'www CNAME web.hosting.com.',
+                        explanation: `Ne felejtsd el a záró pontot (${c('web.hosting.com.')}) a külső tartománynév végéről!`,
+                        rules: [
+                            { label: 'roadrunner.com', patterns: ['roadrunner.com'] },
+                            { label: 'www', regex: /\bwww\b/i },
+                            { label: 'CNAME', regex: /\bcname\b/i },
+                            { label: 'web.hosting.com.', patterns: ['web.hosting.com.'] }
+                        ]
+                    },
+                    {
+                        uid: '2024a_9',
+                        topic: 'apache',
+                        topicBadge: 'Apache2',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 5,
+                        questionHtml: `Apache2 webszervernél adja meg a ${c('www.roadrunner.com')} virtuális webszerver legfontosabb beállításait, feltéve, hogy a ${c('ports.conf')} fájlban az alapértelmezett beállítások szerepelnek.`,
+                        placeholder: '<VirtualHost *:80>\n    ...\n</VirtualHost>',
+                        solutionIntro: 'A virtuális hoszt alapbeállításai:',
+                        solutionCode: '<VirtualHost *:80>\n    ServerName www.roadrunner.com\n    DocumentRoot "/var/www/www.roadrunner.com"\n</VirtualHost>',
+                        explanation: `A ${c('ServerName')} és a ${c('DocumentRoot')} a két legfontosabb kötelező elem a ${c('&lt;VirtualHost *:80&gt;')} blokkon belül.`,
+                        rules: [
+                            { label: '<VirtualHost *:80>', patterns: ['<virtualhost'] },
+                            { label: 'ServerName www.roadrunner.com', patterns: ['servername', 'www.roadrunner.com'] },
+                            { label: 'www.roadrunner.com', patterns: ['www.roadrunner.com'] },
+                            { label: 'DocumentRoot', patterns: ['documentroot'] },
+                            { label: '</VirtualHost>', patterns: ['</virtualhost>'] }
+                        ]
+                    },
+                    {
+                        uid: '2024a_10',
+                        topic: 'apache',
+                        topicBadge: 'Apache2',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: `Engedélyezze Apache2 alatt a ${c('www.roadrunner.com')} virtuális webszervert. (Az újraindítást nem kérjük.)`,
+                        placeholder: 'Írd ide a parancsot...',
+                        solutionIntro: 'Virtuális webszerver engedélyezése:',
+                        solutionCode: 'a2ensite www.roadrunner.com',
+                        explanation: `Elfogadható a ${c('.conf')} kiterjesztéssel is (${c('a2ensite www.roadrunner.com.conf')}).`,
+                        rules: [
+                            { label: 'a2ensite', patterns: ['a2ensite'] },
+                            { label: 'www.roadrunner.com', patterns: ['www.roadrunner.com'] }
+                        ]
+                    }
+                ]
+            },
+
+            past_2023a: {
+                id: 'past_2023a',
+                section: 'past',
+                shortTitle: '2023. 12. 04. – A csoport',
+                badge: '2023 • A csoport',
+                title: '2023. 12. 04. – 2. ZH (A csoport)',
+                description: 'Hivatalos 2023-as A csoportos 2. ZH feladatsor (10 feladat, 10 pont).',
+                questions: [
+                    {
+                        uid: '2023a_1',
+                        topic: 'naplozas',
+                        topicBadge: 'sysklogd',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: `Mit ír a ${c('sysklogd')} konfigurációs fájljába, ha azt szeretné elérni, hogy az ${c('lpr')} szolgáltatás üzenetei kivételével minden más szolgáltatás ${c('error')} szintű és annál súlyosabb üzeneteit a ${c('/var/log/errors.log')} fájlba naplózza?`,
+                        placeholder: 'pl. *.err;lpr.none ...',
+                        solutionIntro: 'A <code>/etc/syslog.conf</code> fájlba:',
+                        solutionCode: '*.err;lpr.none /var/log/errors.log',
+                        explanation: `A ${c('*.error;lpr.none /var/log/errors.log')} is elfogadott; a pontosvessző (${c(';')}) és a ${c('.none')} jelenti a kizárást.`,
+                        rules: [
+                            { label: '*.err / *.error', patterns: ['*.err', '*.error'] },
+                            { label: 'lpr.none', patterns: ['lpr.none'] },
+                            { label: '/var/log/errors.log', patterns: ['/var/log/errors.log'] }
+                        ]
+                    },
+                    {
+                        uid: '2023a_2',
+                        topic: 'dhcp',
+                        topicBadge: 'DHCP',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `Mit eredményez a ${c('max-lease-time 600')} beállítás a megismert DHCP szerver konfigurációs fájljában?`,
+                        placeholder: 'Írd le a hatását...',
+                        solutionIntro: 'A kliens <strong>legfeljebb 10 perc (600 másodperc)</strong> időtartamra kaphatja meg az IP-címet.',
+                        solutionCode: null,
+                        explanation: `Még ha a kliens hosszabb bérleti időt kér is, a szerver nem ad 600 másodpercnél (10 percnél) többet.`,
+                        rules: [
+                            { label: '10 perc / 600 mp', patterns: ['10', '600'] },
+                            { label: 'legfeljebb / maximum', patterns: ['legfeljebb', 'max', 'tobbet nem'] }
+                        ]
+                    },
+                    {
+                        uid: '2023a_3',
+                        topic: 'szolgaltatasok',
+                        topicBadge: 'Szolgáltatások',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: 'Derítse ki egy megfelelő paranccsal, hogy milyen program nyújt szolgáltatást az 53-as UDP porton.',
+                        placeholder: 'Írd ide a parancsot...',
+                        solutionIntro: 'A tárgyon tanult parancs:',
+                        solutionCode: 'fuser -vn udp 53',
+                        explanation: `UDP portnál a ${c('udp')} protokollt kell megadni (${c('fuser -vn udp 53')}).`,
+                        rules: [
+                            { label: 'fuser / ss / netstat / lsof', patterns: ['fuser', 'ss ', 'netstat', 'lsof'] },
+                            { label: 'udp', patterns: ['udp', '-u', 'u'] },
+                            { label: '53', regex: /(?:^|[\s:/])53(?:\b|$)/ }
+                        ]
+                    },
+                    {
+                        uid: '2023a_4',
+                        topic: 'dns',
+                        topicBadge: 'BIND',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: `Adja meg a ${c('dzsungelkonyve.hu')} zóna zónafájljában, hogy a ${c('balu')} nevű számítógép IPv4 címe ${c('198.51.100.10')}. (Elég a kérdéses sor.)`,
+                        placeholder: 'pl. balu IN A ...',
+                        solutionIntro: 'A zónafájl kérdéses sora:',
+                        solutionCode: 'balu IN A 198.51.100.10',
+                        explanation: `IPv4 = ${c('A')} rekord.`,
+                        rules: [
+                            { label: 'balu', regex: /\bbalu\b/i },
+                            { label: 'A', regex: /\ba\b/i },
+                            { label: '198.51.100.10', patterns: ['198.51.100.10'] }
+                        ]
+                    },
+                    {
+                        uid: '2023a_5',
+                        topic: 'ssh',
+                        topicBadge: 'SSH',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: `Ön éppen most generált egy RSA kulcspárt ssh-hoz. A kulcspár megfelelő tagját helyezze el a megfelelő helyre ahhoz, hogy a ${c('fekete2')} gépre ${c('diak')} felhasználóként jelszó nélkül tudjon belépni. A következő prompttól indul:`,
+                        prompt: 'root@fekete1:/tmp#',
+                        placeholder: 'Írd ide a parancsot...',
+                        solutionIntro: 'A publikus RSA kulcs átmásolása:',
+                        solutionCode: 'ssh-copy-id -i ~/.ssh/id_rsa.pub diak@fekete2',
+                        explanation: `Mindig a publikus (${c('id_rsa.pub')}) kulcsot másoljuk!`,
+                        rules: [
+                            { label: 'ssh-copy-id', patterns: ['ssh-copy-id'] },
+                            { label: 'id_rsa.pub', patterns: ['id_rsa.pub'] },
+                            { label: 'diak@fekete2', patterns: ['diak@fekete2'] }
+                        ]
+                    },
+                    {
+                        uid: '2023a_6',
+                        topic: 'ssh',
+                        topicBadge: 'SSH',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `Mit eredményez egy ssh szervernél a ${c('UsePAM yes')} beállítás?`,
+                        placeholder: 'Írd le röviden a hatását...',
+                        solutionIntro: 'Használható a <strong>jelszó alapú azonosítás</strong> (PAM autentikáció).',
+                        solutionCode: null,
+                        explanation: `Ha ${c('no')}-ra állítjuk, a rendszer csak kulcs alapú autentikációval enged be (a jegyzet megfogalmazása szerint).`,
+                        rules: [
+                            { label: 'jelszó / PAM', patterns: ['jelszo', 'pam'] },
+                            { label: 'azonosítás / autentikáció / belépés', patterns: ['azonosit', 'autentik', 'belep', 'hasznalhato', 'enged'] }
+                        ]
+                    },
+                    {
+                        uid: '2023a_7',
+                        topic: 'ftp',
+                        topicBadge: 'ProFTPD',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: 'Proftpd-nél mit kell a megfelelő konfigurációs fájlba beírni ahhoz, hogy csak az érvényes shell-lel rendelkező felhasználók tudjanak FTP-vel belépni?',
+                        placeholder: 'Írd ide a direktívát...',
+                        solutionIntro: 'A <code>/etc/proftpd/proftpd.conf</code> fájlba:',
+                        solutionCode: 'RequireValidShell On',
+                        explanation: `Ezzel kizárhatók például a ${c('/bin/false')} shell-lel rendelkező rendszerfiókok.`,
+                        rules: [
+                            { label: 'RequireValidShell', patterns: ['requirevalidshell'] },
+                            { label: 'On', regex: /\bon\b/i }
+                        ]
+                    },
+                    {
+                        uid: '2023a_8',
+                        topic: 'dns',
+                        topicBadge: 'BIND',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `Mit és hova kell bejegyeznem, ha a ${c('www.szazholdaspagony.hu')} oldalt a ${c('weblapok.webhostingkft.hu')} szerverrel szeretném kiszolgálni?`,
+                        placeholder: 'Zónafájl és a CNAME sor...',
+                        solutionIntro: `A ${c('szazholdaspagony.hu')} zóna zónafájljába:`,
+                        solutionCode: 'www CNAME weblapok.webhostingkft.hu.',
+                        explanation: `Figyelj a végén lévő lezáró pontra (${c('weblapok.webhostingkft.hu.')})!`,
+                        rules: [
+                            { label: 'szazholdaspagony.hu', patterns: ['szazholdaspagony.hu'] },
+                            { label: 'www', regex: /\bwww\b/i },
+                            { label: 'CNAME', regex: /\bcname\b/i },
+                            { label: 'weblapok.webhostingkft.hu.', patterns: ['weblapok.webhostingkft.hu.'] }
+                        ]
+                    },
+                    {
+                        uid: '2023a_9',
+                        topic: 'apache',
+                        topicBadge: 'Apache2',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: `Apache2 webszervernél milyen direktívával adja meg, hogy a weboldal fájljai a ${c('/var/www')} könyvtárban vannak?`,
+                        placeholder: 'pl. DocumentRoot ...',
+                        solutionIntro: 'A kérdéses direktíva:',
+                        solutionCode: 'DocumentRoot "/var/www"',
+                        explanation: `Az idézőjel opcionális, ha nincs szóköz az útvonalban.`,
+                        rules: [
+                            { label: 'DocumentRoot', patterns: ['documentroot'] },
+                            { label: '/var/www', patterns: ['/var/www'] }
+                        ]
+                    },
+                    {
+                        uid: '2023a_10',
+                        topic: 'squid',
+                        topicBadge: 'Squid',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `Hova és mit kell beírnia ahhoz, hogy a ${c('squid')} transzparens HTTP proxyként viselkedjen, és a 3128-as porton figyeljen?`,
+                        placeholder: 'Fájl elérési útja és a direktíva...',
+                        solutionIntro: `A ${c('/etc/squid/squid.conf')} fájlba:`,
+                        solutionCode: 'http_port 3128 transparent',
+                        explanation: `Transzparens működéshez emellett a tűzfalon (${c('iptables')}) is át kell irányítani a 80-as portot a 3128-ra.`,
+                        rules: [
+                            { label: '/etc/squid/squid.conf', patterns: ['/etc/squid/squid.conf', 'squid.conf'] },
+                            { label: 'http_port 3128 transparent', patterns: ['http_port 3128 transparent'] }
+                        ]
+                    }
+                ]
+            },
+
+            past_2021a: {
+                id: 'past_2021a',
+                section: 'past',
+                shortTitle: '2021. 12. 09. – A csoport',
+                badge: '2021 • Jegyzet használható',
+                title: '2021. 12. 09. – 2. ZH (A csoport – összetett)',
+                description: '6 összetettebb feladat, összesen 10 pont (1p, 1p, 2p, 1p, 3p, 2p). A többpontos feladatoknál részpontszám is adható.',
+                questions: [
+                    {
+                        uid: '2021a_1',
+                        topic: 'naplozas',
+                        topicBadge: 'syslog-ng',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 5,
+                        questionHtml: `Mit ír a ${c('syslog-ng')} konfigurációs fájljába az alábbi ${c('sysklogd')} beállítás megvalósítására?`,
+                        snippet: 'mail.err /var/log/mail.err',
+                        placeholder: 'filter ...\ndestination ...\nlog { ... };',
+                        solutionIntro: `A ${c('/etc/syslog-ng/syslog-ng.conf')} fájlba:`,
+                        solutionCode: 'filter f_mail { facility(mail); };\nfilter f_at_least_err { level(err..emerg); };\ndestination df_mail { file("/var/log/mail.err"); };\nlog { source(s_all); filter(f_mail); filter(f_at_least_err); destination(df_mail); };',
+                        explanation: `Egy összevont filter (${c('facility(mail) and level(err..emerg)')}) is teljesen jó megoldás!`,
+                        rules: [
+                            { label: 'facility(mail)', patterns: ['facility(mail)', 'facility (mail)'] },
+                            { label: 'level(err..emerg)', patterns: ['err..emerg', 'level(err'] },
+                            { label: 'file("/var/log/mail.err")', patterns: ['/var/log/mail.err'] },
+                            { label: 'log { ... }', patterns: ['log {', 'log{'] }
+                        ]
+                    },
+                    {
+                        uid: '2021a_2',
+                        topic: 'dns',
+                        topicBadge: 'BIND',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 6,
+                        questionHtml: `Mit ír a BIND konfigurációs fájljába, ha a (gépére delegált) ${c('kutyafulekft.hu')} zónát szeretné adminisztrálni, és a slave névkiszolgáló IP-címe ${c('192.0.2.5')}? (Értesítse a változásokról és át tudja tölteni a zónafájlt.)`,
+                        placeholder: 'zone "kutyafulekft.hu" {\n    ...\n};',
+                        solutionIntro: 'Master zóna slave-támogatással:',
+                        solutionCode: 'zone "kutyafulekft.hu" {\n    type master;\n    file "kutyafulekft.hu";\n    allow-transfer { 192.0.2.5; };\n    also-notify { 192.0.2.5; };\n    notify yes;\n};',
+                        explanation: `A zónatranszferhez ${c('allow-transfer')}, a változásértesítéshez ${c('also-notify')} és ${c('notify yes')} szükséges.`,
+                        rules: [
+                            { label: 'kutyafulekft.hu', patterns: ['kutyafulekft.hu'] },
+                            { label: 'type master', patterns: ['type master'] },
+                            { label: 'allow-transfer', patterns: ['allow-transfer'] },
+                            { label: 'also-notify / notify yes', patterns: ['also-notify', 'notify yes'] },
+                            { label: '192.0.2.5', patterns: ['192.0.2.5'] }
+                        ]
+                    },
+                    {
+                        uid: '2021a_3',
+                        topic: 'dns',
+                        topicBadge: 'BIND (SOA)',
+                        points: 2,
+                        type: 'textarea',
+                        rows: 7,
+                        questionHtml: `Adja meg a ${c('kutyafulekft.hu')} zónafájl elejét: TTL 6 óra, negatív cache 10 perc (600 mp), refresh 4 óra, retry 2 óra, expire 1 nap. Master: ${c('ns.kutyafulekft.hu')} (${c('198.51.100.12')}), slave: ${c('ns.macskafarkabt.hu')}, admin e-mail: ${c('dnsadmin@kutyafulekft.hu')}. <strong>(2 pont)</strong>`,
+                        placeholder: '$TTL ...\n@ IN SOA ...',
+                        solutionIntro: 'A zónafájl eleje (SOA, NS, A rekordok):',
+                        solutionCode: '$TTL 6H\n@ IN SOA ns.kutyafulekft.hu. dnsadmin.kutyafulekft.hu. (\n    2021120901 4H 2H 1D 600 )\n    NS ns.kutyafulekft.hu.\n    NS ns.macskafarkabt.hu.\nns.kutyafulekft.hu. IN A 198.51.100.12',
+                        explanation: `Az e-mail címben a ${c('@')} helyett pontot kell írni (${c('dnsadmin.kutyafulekft.hu.')}), és minden FQDN végén kötelező a pont!`,
+                        rules: [
+                            { label: '$TTL 6H (vagy 21600)', patterns: ['$ttl 6h', '$ttl 21600'] },
+                            { label: 'SOA', regex: /\bsoa\b/i },
+                            { label: 'dnsadmin.kutyafulekft.hu.', patterns: ['dnsadmin.kutyafulekft.hu.'] },
+                            { label: '4H 2H 1D 600', patterns: ['4h', '14400'] },
+                            { label: 'NS ns.macskafarkabt.hu.', patterns: ['ns.macskafarkabt.hu'] },
+                            { label: '198.51.100.12', patterns: ['198.51.100.12'] }
+                        ]
+                    },
+                    {
+                        uid: '2021a_4',
+                        topic: 'dns',
+                        topicBadge: 'BIND (MX/CNAME)',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 4,
+                        questionHtml: `A fenti zónafájl folytatásaként adja meg, hogy a ${c('kutyafulekft.hu')} zóna levelezőszervere a ${c('mail.kutyafulekft.hu')} (10-es prioritás), ami akárcsak a ${c('www.kutyafulekft.hu')}, alias az ${c('ns.kutyafulekft.hu')}-ra.`,
+                        placeholder: '    MX 10 ...\nmail IN CNAME ...\nwww  IN CNAME ...',
+                        solutionIntro: 'MX és CNAME rekordok:',
+                        solutionCode: '     MX 10 mail.kutyafulekft.hu.\nmail IN CNAME ns\nwww  IN CNAME ns',
+                        explanation: `Az ${c('ns')} helyett ${c('ns.kutyafulekft.hu.')} is írható.`,
+                        rules: [
+                            { label: 'MX 10 mail.kutyafulekft.hu.', patterns: ['mx 10', 'mail.kutyafulekft.hu.'] },
+                            { label: 'mail CNAME ns', regex: /mail\s+(?:in\s+)?cname\s+ns/i },
+                            { label: 'www CNAME ns', regex: /www\s+(?:in\s+)?cname\s+ns/i }
+                        ]
+                    },
+                    {
+                        uid: '2021a_5',
+                        topic: 'apache',
+                        topicBadge: 'Apache2',
+                        points: 3,
+                        type: 'textarea',
+                        rows: 10,
+                        questionHtml: `Hozzon létre egy virtuális webszervert a ${c('www.kutyafulekft.hu')} oldalhoz: ${c('ServerAdmin')} ${c('webmaster@kutyafulekft.hu')}, generált lapokon jelenjen meg minden szerverinfó (${c('ServerTokens Full')}) és az e-mail cím (${c('ServerSignature Email')}), index.html hiányában generáljon könyvtárlistát (${c('Options Indexes')}). Adja meg a fájlok helyét, tartalmát, engedélyezze a site-ot és indítsa újra az Apache2-t! <strong>(3 pont)</strong>`,
+                        placeholder: '/etc/apache2/sites-available/...\n<VirtualHost *:80>\n...\n</VirtualHost>\n\n/etc/apache2/conf-available/security.conf ...\na2ensite ...\nsystemctl restart apache2',
+                        solutionIntro: 'A teljes megoldás 3 része:',
+                        solutionCode: '# 1) /etc/apache2/sites-available/kutyafulekft.conf\n<VirtualHost *:80>\n    ServerAdmin webmaster@kutyafulekft.hu\n    ServerName www.kutyafulekft.hu\n    DocumentRoot /var/www/kutyafulekft\n    <Directory /var/www/kutyafulekft>\n        Options Indexes\n    </Directory>\n</VirtualHost>\n\n# 2) /etc/apache2/conf-available/security.conf (vagy conf.d/security)\nServerTokens Full\nServerSignature Email\n\n# 3) Engedélyezés és újraindítás:\na2ensite kutyafulekft\nsystemctl restart apache2   # (vagy /etc/init.d/apache2 restart)',
+                        explanation: '3 pontos összetett feladat: 1p a VirtualHost + Directory, 1p a security beállítások, 1p az engedélyezés + újraindítás.',
+                        rules: [
+                            { label: 'sites-available', patterns: ['sites-available'] },
+                            { label: 'ServerAdmin webmaster@kutyafulekft.hu', patterns: ['webmaster@kutyafulekft.hu'] },
+                            { label: 'ServerName www.kutyafulekft.hu', patterns: ['www.kutyafulekft.hu'] },
+                            { label: 'Options Indexes', patterns: ['options indexes'] },
+                            { label: 'ServerTokens Full', patterns: ['servertokens full'] },
+                            { label: 'ServerSignature Email', patterns: ['serversignature email'] },
+                            { label: 'a2ensite', patterns: ['a2ensite'] },
+                            { label: 'apache2 restart', patterns: ['systemctl restart apache2', '/etc/init.d/apache2 restart', 'service apache2 restart'] }
+                        ]
+                    },
+                    {
+                        uid: '2021a_6',
+                        topic: 'squid',
+                        topicBadge: 'Hálózat / NAT',
+                        points: 2,
+                        type: 'textarea',
+                        rows: 8,
+                        questionHtml: `${c('pc1')} (${c('eth0')} DHCP internet, ${c('eth1')} ${c('10.20.30.1/24')}) ossza meg a netet ${c('pc2')}-vel (${c('eth0')} ${c('10.20.30.2/24')}, DNS ${c('8.8.8.8')}). Melyik gépen milyen parancsokat ad ki? <strong>(2 pont)</strong>`,
+                        placeholder: '# pc1:\n...\n\n# pc2:\n...',
+                        solutionIntro: 'A két gépen kiadandó parancsok:',
+                        solutionCode: '# pc1:\nifconfig eth1 10.20.30.1/24 up\necho 1 > /proc/sys/net/ipv4/ip_forward\niptables -t nat -A POSTROUTING -s 10.20.30.0/24 -o eth0 -j MASQUERADE\n\n# pc2:\nifconfig eth0 10.20.30.2/24 up\nroute add default gw 10.20.30.1\necho "nameserver 8.8.8.8" > /etc/resolv.conf',
+                        explanation: `A ${c('ifconfig')} / ${c('route')} mellett a modern ${c('ip addr add')} / ${c('ip route add default via')} parancsok is helyesek!`,
+                        rules: [
+                            { label: '10.20.30.1/24', patterns: ['10.20.30.1'] },
+                            { label: 'ip_forward', patterns: ['ip_forward'] },
+                            { label: 'MASQUERADE', patterns: ['masquerade', 'masqerade'] },
+                            { label: '10.20.30.2/24', patterns: ['10.20.30.2'] },
+                            { label: 'default gw / via 10.20.30.1', patterns: ['default gw 10.20.30.1', 'default via 10.20.30.1'] },
+                            { label: '8.8.8.8 -> /etc/resolv.conf', patterns: ['/etc/resolv.conf'] }
+                        ]
+                    }
+                ]
+            },
+
+            /* ---------------- 2026-OS ZH-PREDIKCIÓK ---------------- */
+            pred_2026a: {
+                id: 'pred_2026a',
+                section: 'pred',
+                shortTitle: '2026 Predikció – A csoport',
+                badge: '2026 • Legvalószínűbb',
+                title: '2026-os ZH-predikció – A csoport (Legvalószínűbb 10-es sor)',
+                description: 'A 2023–2025-ös ZH-mintázatok és a 2026-ra frissített jegyzet (pl. Ed25519, ISC-DHCP interfész, Maildir) alapján összeállított várható A csoport.',
+                questions: [
+                    {
+                        uid: '2026a_1',
+                        topic: 'naplozas',
+                        topicBadge: 'sysklogd',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `A ${c('sysklogd')} naplózó használata esetén mit ír be a konfigurációs fájlba ahhoz, hogy minden hitelesítési (${c('auth')}, ${c('authpriv')}) figyelmeztetés (${c('warning')}) és annál súlyosabb üzenetet gyorsítótárazással a ${c('/var/log/auth.log')} fájlba naplózzon?`,
+                        placeholder: 'pl. auth,authpriv.warning -/var/log/...',
+                        solutionIntro: `A ${c('/etc/syslog.conf')} fájlba:`,
+                        solutionCode: 'auth,authpriv.warning -/var/log/auth.log',
+                        explanation: `A fájlnév elé írt kötőjel (${c('-')}) kapcsolja be a gyorsítótárazást (nem szinkronizál azonnal lemezre minden sor után).`,
+                        rules: [
+                            { label: 'auth,authpriv.warning', patterns: ['auth,authpriv.warning', 'auth,authpriv.warn', 'authpriv,auth.warning'] },
+                            { label: '-/var/log/auth.log', patterns: ['-/var/log/auth.log'] }
+                        ]
+                    },
+                    {
+                        uid: '2026a_2',
+                        topic: 'dhcp',
+                        topicBadge: 'DHCP',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `Hol és mit állít be ahhoz, hogy a megismert DHCP szerver csak az ${c('enp4s0')} interfészen szolgáltasson IPv4-en?`,
+                        placeholder: 'Fájl elérési útja és a beállítás...',
+                        solutionIntro: `A ${c('/etc/default/isc-dhcp-server')} fájlba:`,
+                        solutionCode: 'INTERFACESv4="enp4s0"',
+                        explanation: 'Intézményi hálózaton tilos a gerinc felé néző interfészen DHCP-t szolgáltatni, ezért kritikus ez a fájl.',
+                        rules: [
+                            { label: '/etc/default/isc-dhcp-server', patterns: ['/etc/default/isc-dhcp-server'] },
+                            { label: 'INTERFACESv4="enp4s0"', patterns: ['interfacesv4="enp4s0"', "interfacesv4='enp4s0'", 'interfacesv4=enp4s0'] }
+                        ]
+                    },
+                    {
+                        uid: '2026a_3',
+                        topic: 'szolgaltatasok',
+                        topicBadge: 'Szolgáltatások',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: 'Derítse ki egy megfelelő paranccsal, hogy melyik folyamat figyel a 22-es TCP porton.',
+                        placeholder: 'Írd ide a parancsot...',
+                        solutionIntro: 'A jegyzet szerinti parancs:',
+                        solutionCode: 'fuser -vn tcp 22',
+                        explanation: `A ${c('fuser -vn tcp 22')} mellett gyakorlatban a ${c('ss -tulnp')} / ${c('lsof -i :22')} is megmutatja.`,
+                        rules: [
+                            { label: 'fuser / ss / netstat / lsof', patterns: ['fuser', 'ss ', 'netstat', 'lsof'] },
+                            { label: '22', regex: /(?:^|[\s:/])22(?:\b|$)/ }
+                        ]
+                    },
+                    {
+                        uid: '2026a_4',
+                        topic: 'dns',
+                        topicBadge: 'BIND',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: `Adja meg a ${c('gyor.hu')} zóna zónafájljában, hogy a tartomány levelezőszervere 10-es prioritással a ${c('mail.gyor.hu.')} legyen! (Elég a kérdéses sor.)`,
+                        placeholder: 'pl. @ IN MX 10 ...',
+                        solutionIntro: 'Az MX rekord sora:',
+                        solutionCode: '@ IN MX 10 mail.gyor.hu.',
+                        explanation: `A záró pont (${c('mail.gyor.hu.')}) itt is kötelező, különben ${c('mail.gyor.hu.gyor.hu.')} lenne belőle.`,
+                        rules: [
+                            { label: 'MX', regex: /\bmx\b/i },
+                            { label: '10', regex: /\b10\b/ },
+                            { label: 'mail.gyor.hu.', patterns: ['mail.gyor.hu.'] }
+                        ]
+                    },
+                    {
+                        uid: '2026a_5',
+                        topic: 'ssh',
+                        topicBadge: 'SSH (2026!)',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: 'Generáljon a 2026-os jegyzet szerint ma leginkább javasolt, elliptikus görbe alapú (Ed25519) SSH kulcspárt!',
+                        placeholder: 'Írd ide a parancsot...',
+                        solutionIntro: 'Ed25519 kulcspár generálása:',
+                        solutionCode: 'ssh-keygen -t ed25519',
+                        explanation: 'A 2026-os jegyzetfrissítés külön kiemeli, hogy az Ed25519 rövidebb, gyorsabb és biztonságosabb az RSA-nál.',
+                        rules: [
+                            { label: 'ssh-keygen', patterns: ['ssh-keygen'] },
+                            { label: '-t ed25519', regex: /(?:^|\s)-t\s+ed25519(?:\s|$)/i }
+                        ]
+                    },
+                    {
+                        uid: '2026a_6',
+                        topic: 'dhcp',
+                        topicBadge: 'Szolgáltatás',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: 'Indítsa újra a megismert DHCP szervert.',
+                        placeholder: 'Írd ide a parancsot...',
+                        solutionIntro: 'A DHCP szerver szolgáltatás neve <code>isc-dhcp-server</code>:',
+                        solutionCode: 'systemctl restart isc-dhcp-server',
+                        explanation: `Hibakereséshez a jegyzet a ${c('journalctl -xeu isc-dhcp-server')} parancsot ajánlja.`,
+                        rules: [
+                            { label: 'systemctl / service / init.d', patterns: ['systemctl', 'service', '/etc/init.d/isc-dhcp-server'] },
+                            { label: 'restart', regex: /\brestart\b/i },
+                            { label: 'isc-dhcp-server', patterns: ['isc-dhcp-server'] }
+                        ]
+                    },
+                    {
+                        uid: '2026a_7',
+                        topic: 'ftp',
+                        topicBadge: 'ProFTPD',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: `Mit kell beírni a ${c('/etc/proftpd/proftpd.conf')} fájlba ahhoz, hogy a felhasználók bejelentkezés után ne léphessenek ki a saját home könyvtárukból?`,
+                        placeholder: 'Írd ide a direktívát...',
+                        solutionIntro: 'Chroot a saját home könyvtárba:',
+                        solutionCode: 'DefaultRoot ~',
+                        explanation: `A ${c('~')} jelöli a felhasználó saját home könyvtárát. Utána opcionálisan csoportnév is megadható (pl. ${c('!adm')}).`,
+                        rules: [
+                            { label: 'DefaultRoot', patterns: ['defaultroot'] },
+                            { label: '~', patterns: ['~'] }
+                        ]
+                    },
+                    {
+                        uid: '2026a_8',
+                        topic: 'apache',
+                        topicBadge: 'Apache2',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `Mit eredményez a ${c('/etc/apache2/conf-available/security.conf')} fájlban a ${c('ServerTokens Prod')} beállítás?`,
+                        placeholder: 'Írd le a hatását...',
+                        solutionIntro: `A HTTP válasz fejlécében (response header) a <strong>lehető legkevesebb információt</strong> adja meg a szerverről (csak annyit, hogy ${c('Apache')}, verziószám és OS nélkül).`,
+                        solutionCode: null,
+                        explanation: `A ${c('Full')} adja a legtöbb, a ${c('Prod')} pedig a legkevesebb információt.`,
+                        rules: [
+                            { label: 'HTTP fejléc / válasz', patterns: ['fejlec', 'header', 'valasz', 'http'] },
+                            { label: 'legkevesebb / minimális / csak Apache', patterns: ['legkevesebb', 'minimalis', 'csak', 'elrejt', 'verzio'] }
+                        ]
+                    },
+                    {
+                        uid: '2026a_9',
+                        topic: 'mail',
+                        topicBadge: 'Postfix',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: `Mi a teendő a ${c('/etc/aliases')} fájl módosítása után Postfix esetén, hogy az új aliasok életbe lépjenek?`,
+                        placeholder: 'Írd ide a parancsot...',
+                        solutionIntro: 'Az alias adatbázis újrafordítása:',
+                        solutionCode: 'newaliases',
+                        explanation: `Minden ${c('/etc/aliases')} módosítás után le kell futtatni a ${c('newaliases')} parancsot.`,
+                        rules: [
+                            { label: 'newaliases', patterns: ['newaliases'] }
+                        ]
+                    },
+                    {
+                        uid: '2026a_10',
+                        topic: 'mail',
+                        topicBadge: 'Postfix / Maildir',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 3,
+                        questionHtml: `Mi a különbség a ${c('home_mailbox = Mail')} és a ${c('home_mailbox = Maildir/')} beállítás között Postfixben?`,
+                        placeholder: 'Melyik milyen formátumot jelent?',
+                        solutionIntro: `A ${c('/')} nélküli (${c('Mail')}) egyetlen fájl, azaz <strong>mailbox</strong> formátum; a ${c('/')}-rel végződő (${c('Maildir/')}) könyvtár, azaz <strong>Maildir</strong> formátum, ahol minden levél külön fájlba kerül.`,
+                        solutionCode: null,
+                        explanation: 'A mailbox hátránya a 2 GB-os méretkorlát és hogy sérüléskor minden levél elveszhet; a Courier is Maildir-t használ.',
+                        rules: [
+                            { label: 'mailbox / egy fájl', patterns: ['mailbox', 'fajl'] },
+                            { label: 'Maildir / könyvtár / külön fájl', patterns: ['maildir', 'konyvtar', 'kulon'] }
+                        ]
+                    }
+                ]
+            },
+
+            pred_2026b: {
+                id: 'pred_2026b',
+                section: 'pred',
+                shortTitle: '2026 Predikció – B csoport',
+                badge: '2026 • Magas esélyű',
+                title: '2026-os ZH-predikció – B csoport (Magas valószínűségű altémák)',
+                description: 'Távoli syslog, DHCP subnet, BIND slave-értesítés és reverse DNS, SSH root tiltás, ProFTPD DelayEngine, Squid ACL, Postfix VRFY és Samba.',
+                questions: [
+                    {
+                        uid: '2026b_1',
+                        topic: 'naplozas',
+                        topicBadge: 'sysklogd',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `Melyik fájlba és mit ír be ${c('sysklogd')} esetén, hogy minden naplóüzenetet továbbítson a ${c('log.sze.hu')} távoli szervernek?`,
+                        placeholder: 'Fájl elérési útja és a beírandó sor...',
+                        solutionIntro: `A ${c('/etc/syslog.conf')} fájlba:`,
+                        solutionCode: '*.* @log.sze.hu',
+                        explanation: `A ${c('@')} jelzi a távoli naplószerverre (UDP/514) történő továbbítást.`,
+                        rules: [
+                            { label: '/etc/syslog.conf', patterns: ['/etc/syslog.conf', 'syslog.conf'] },
+                            { label: '*.*', patterns: ['*.*'] },
+                            { label: '@log.sze.hu', patterns: ['@log.sze.hu'] }
+                        ]
+                    },
+                    {
+                        uid: '2026b_2',
+                        topic: 'dhcp',
+                        topicBadge: 'DHCP',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 6,
+                        questionHtml: `Írjon egy ${c('subnet')} blokkot a ${c('192.168.10.0/24')} hálózatra: dinamikus címosztás ${c('192.168.10.50')}–${c('192.168.10.100')}, átjáró ${c('192.168.10.1')}, DNS ${c('8.8.8.8')}.`,
+                        placeholder: 'subnet 192.168.10.0 netmask 255.255.255.0 {\n    ...\n}',
+                        solutionIntro: 'A DHCP subnet blokk:',
+                        solutionCode: 'subnet 192.168.10.0 netmask 255.255.255.0 {\n    range 192.168.10.50 192.168.10.100;\n    option routers 192.168.10.1;\n    option domain-name-servers 8.8.8.8;\n}',
+                        explanation: `Ne felejtsd le a ${c('netmask 255.255.255.0')} részt és a pontosvesszőket!`,
+                        rules: [
+                            { label: 'subnet 192.168.10.0', patterns: ['subnet 192.168.10.0'] },
+                            { label: 'netmask 255.255.255.0', patterns: ['255.255.255.0'] },
+                            { label: 'range 192.168.10.50 192.168.10.100', patterns: ['range 192.168.10.50 192.168.10.100'] },
+                            { label: 'option routers 192.168.10.1', regex: /option\s+routers\s+192\.168\.10\.1(?![0-9])/i },
+                            { label: 'option domain-name-servers 8.8.8.8', patterns: ['option domain-name-servers 8.8.8.8'] }
+                        ]
+                    },
+                    {
+                        uid: '2026b_3',
+                        topic: 'dns',
+                        topicBadge: 'BIND',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 6,
+                        questionHtml: `Konfigurálja a BIND-ben a ${c('campus.hu')} zónát ${c('master')}-ként (${c('/var/named/campus.hu')}), úgy, hogy a ${c('10.0.0.5')} IP-című slave át tudja tölteni és értesítést is kapjon a változásokról.`,
+                        placeholder: 'zone "campus.hu" {\n    ...\n};',
+                        solutionIntro: 'A zónablokk:',
+                        solutionCode: 'zone "campus.hu" {\n    type master;\n    file "/var/named/campus.hu";\n    allow-transfer { 10.0.0.5; };\n    also-notify { 10.0.0.5; };\n    notify yes;\n};',
+                        explanation: `A zónatranszfer TCP-n zajlik, engedélyezése: ${c('allow-transfer')}.`,
+                        rules: [
+                            { label: 'campus.hu', patterns: ['campus.hu'] },
+                            { label: 'type master', patterns: ['type master'] },
+                            { label: '/var/named/campus.hu', patterns: ['/var/named/campus.hu'] },
+                            { label: 'allow-transfer', patterns: ['allow-transfer'] },
+                            { label: 'also-notify', patterns: ['also-notify'] },
+                            { label: '10.0.0.5', patterns: ['10.0.0.5'] }
+                        ]
+                    },
+                    {
+                        uid: '2026b_4',
+                        topic: 'dns',
+                        topicBadge: 'BIND reverse',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `Mit jelent a ${c('161 PTR tuzfal.tilb.sze.hu.')} sor a ${c('160/27.130.224.193.in-addr.arpa.')} zónafájlban?`,
+                        placeholder: 'Melyik IP-címhez mit rendel?',
+                        solutionIntro: `A ${c('193.224.130.161')} IP-cím <strong>visszafelé feloldása (reverse DNS-e)</strong> a ${c('tuzfal.tilb.sze.hu')} szimbolikus névre mutat.`,
+                        solutionCode: null,
+                        explanation: 'Reverz zónában az oktettek fordítva állnak: 130.224.193 -> 193.224.130, és ehhez jön az utolsó oktett (161).',
+                        rules: [
+                            { label: '193.224.130.161', patterns: ['193.224.130.161'] },
+                            { label: 'tuzfal.tilb.sze.hu', patterns: ['tuzfal.tilb.sze.hu'] },
+                            { label: 'reverse / visszafelé / IP -> név', patterns: ['reverse', 'vissza', 'felold', 'mutat', 'nev'] }
+                        ]
+                    },
+                    {
+                        uid: '2026b_5',
+                        topic: 'ssh',
+                        topicBadge: 'SSH',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `Melyik fájlba és mit ír be ahhoz, hogy az SSH szerver ne engedje a ${c('root')} közvetlen bejelentkezését?`,
+                        placeholder: 'Fájl elérési útja és a direktíva...',
+                        solutionIntro: `A ${c('/etc/ssh/sshd_config')} fájlba:`,
+                        solutionCode: 'PermitRootLogin no',
+                        explanation: `Figyelj a ${c('d')} betűre: ${c('sshd_config')} a szerveré, ${c('ssh_config')} a kliensé!`,
+                        rules: [
+                            { label: '/etc/ssh/sshd_config', patterns: ['/etc/ssh/sshd_config', 'sshd_config'] },
+                            { label: 'PermitRootLogin no', patterns: ['permitrootlogin no'] }
+                        ]
+                    },
+                    {
+                        uid: '2026b_6',
+                        topic: 'ftp',
+                        topicBadge: 'ProFTPD',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 3,
+                        questionHtml: `Mire szolgál a ${c('DelayEngine on')} beállítás ProFTPD-nél?`,
+                        placeholder: 'Írd le, milyen támadás ellen véd és hogyan...',
+                        solutionIntro: '<strong>Véletlenszerű késleltetést</strong> ad a bejelentkezési válaszidőhöz, megakadályozva, hogy a válaszidők különbségéből egy támadó kiderítse a létező felhasználóneveket (remote user enumeration).',
+                        solutionCode: null,
+                        explanation: 'Nélküle a létező, nem létező és privilegizált felhasználók eltérő válaszideje árulkodó.',
+                        rules: [
+                            { label: 'késleltetés / válaszidő', patterns: ['kesleltet', 'valaszido', 'ido'] },
+                            { label: 'felhasználók kiderítése / enumeration', patterns: ['felhasznalo', 'user', 'enumer', 'kiderit', 'letez'] }
+                        ]
+                    },
+                    {
+                        uid: '2026b_7',
+                        topic: 'apache',
+                        topicBadge: 'Apache2',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `Mit eredményez egy ${c('&lt;Directory&gt;')} blokkban az ${c('Options Indexes')} beállítás?`,
+                        placeholder: 'Mi történik, ha nincs index.html?',
+                        solutionIntro: `Ha nincs ${c('index.html')} a könyvtárban, az Apache automatikusan generál egy HTML <strong>könyvtárlistát</strong> a benne lévő fájlokról.`,
+                        solutionCode: null,
+                        explanation: 'Sokszor biztonsági okból inkább kikapcsolják, de vizsgán gyakran kérik a bekapcsolását.',
+                        rules: [
+                            { label: 'nincs index.html', patterns: ['index', 'nincs'] },
+                            { label: 'könyvtárlista / fájlok listázása', patterns: ['listaz', 'lista', 'tartalomjegyzek'] }
+                        ]
+                    },
+                    {
+                        uid: '2026b_8',
+                        topic: 'squid',
+                        topicBadge: 'Squid',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `Mit eredményez a ${c('/etc/squid/squid.conf')} fájlban az alábbi két sor?`,
+                        snippet: 'acl labor src 192.168.100.0/24\nhttp_access allow labor',
+                        placeholder: 'Írd le a két sor együttes hatását...',
+                        solutionIntro: `A ${c('192.168.100.0/24')} alhálózat gépeinek <strong>engedélyezi a proxy (cache) használatát</strong>.`,
+                        solutionCode: null,
+                        explanation: `Az ${c('acl ... src')} a forrás IP-tartományt nevezi el, a ${c('http_access allow')} pedig engedélyezi a hozzáférést.`,
+                        rules: [
+                            { label: '192.168.100.0/24', patterns: ['192.168.100.0/24'] },
+                            { label: 'engedélyezi a proxy-t', patterns: ['enged', 'hozzafer', 'hasznal', 'proxy', 'cache'] }
+                        ]
+                    },
+                    {
+                        uid: '2026b_9',
+                        topic: 'mail',
+                        topicBadge: 'Postfix',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `Mit eredményez a ${c('disable_vrfy_command = yes')} beállítás a ${c('/etc/postfix/main.cf')} fájlban?`,
+                        placeholder: 'Mit tilt le és miért hasznos?',
+                        solutionIntro: `Letiltja az SMTP ${c('VRFY')} parancsot, így kívülállók nem tudják lekérdezni, hogy <strong>létezik-e egy adott felhasználó</strong> a rendszerben.`,
+                        solutionCode: null,
+                        explanation: 'Spammerek és támadók felhasználólista-gyűjtése ellen véd.',
+                        rules: [
+                            { label: 'VRFY tiltása', patterns: ['vrfy', 'tilt'] },
+                            { label: 'létező felhasználó lekérdezése', patterns: ['felhasznalo', 'user', 'letez'] }
+                        ]
+                    },
+                    {
+                        uid: '2026b_10',
+                        topic: 'samba',
+                        topicBadge: 'Samba',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `Melyik paranccsal ellenőrizhető a ${c('/etc/samba/smb.conf')} szintaktikája, és melyikkel adható hozzá új Samba felhasználó?`,
+                        placeholder: '1. parancs (szintaxis)\n2. parancs (új felhasználó)',
+                        solutionIntro: 'A két Samba parancs:',
+                        solutionCode: 'testparm /etc/samba/smb.conf\nsmbpasswd -a <usernév>',
+                        explanation: `A ${c('testparm')} önmagában is a ${c('/etc/samba/smb.conf')} fájlt ellenőrzi; új Samba user felvételéhez előtte léteznie kell a Unix fióknak is.`,
+                        rules: [
+                            { label: 'testparm', patterns: ['testparm'] },
+                            { label: 'smbpasswd -a', patterns: ['smbpasswd -a'] }
+                        ]
+                    }
+                ]
+            },
+
+            pred_2026c: {
+                id: 'pred_2026c',
+                section: 'pred',
+                shortTitle: '2026 Predikció – C csoport',
+                badge: '2026 • Buktatók',
+                title: '2026-os ZH-predikció – C csoport (Buktatók & Különleges témák)',
+                description: 'Tipikus vizsgabuktatók és ritkábban kérdezett, de a jegyzetben kiemelt témák: logger, TCP wrapper, nsswitch/resolv, záró pont, scp, iptables DNAT, Courier.',
+                questions: [
+                    {
+                        uid: '2026c_1',
+                        topic: 'naplozas',
+                        topicBadge: 'logger',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: `Melyik paranccsal tudjuk az Apache ${c('/var/log/apache/access.log')} fájljának új sorait ${c('local4.info')} prioritással a syslogba juttatni?`,
+                        placeholder: 'pl. tail ... | logger ...',
+                        solutionIntro: 'A jegyzetben szereplő csővezeték (pipe):',
+                        solutionCode: 'tail -n0 -f /var/log/apache/access.log | logger -p local4.info',
+                        explanation: `A ${c('logger -p local4.info')} a STDIN-re érkező sorokat teszi be a ${c('/dev/log')} socketbe a megadott facility.priority jelzéssel.`,
+                        rules: [
+                            { label: 'tail', patterns: ['tail'] },
+                            { label: 'logger', patterns: ['logger'] },
+                            { label: '-p local4.info', patterns: ['-p local4.info'] }
+                        ]
+                    },
+                    {
+                        uid: '2026c_2',
+                        topic: 'szolgaltatasok',
+                        topicBadge: 'TCP wrapper',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 3,
+                        questionHtml: `Mi a hozzáférés-ellenőrzés sorrendje a ${c('/etc/hosts.allow')} és ${c('/etc/hosts.deny')} fájlok esetén, és mi történik, ha egy gép egyikben sem szerepel?`,
+                        placeholder: '1. ...\n2. ...\n3. ...',
+                        solutionIntro: `1. ${c('/etc/hosts.allow')} &rarr; engedélyezett.<br>2. ${c('/etc/hosts.deny')} &rarr; tiltott.<br>3. Ha egyikben sem szerepel &rarr; <strong>engedélyezett</strong>.`,
+                        solutionCode: null,
+                        explanation: 'Fontos buktató: alapértelmezetten engedélyezett, ha egyik fájlban sincs találat!',
+                        rules: [
+                            { label: 'hosts.allow először', patterns: ['hosts.allow', 'allow'] },
+                            { label: 'hosts.deny másodszor', patterns: ['hosts.deny', 'deny'] },
+                            { label: 'egyikben sem -> engedélyezett', patterns: ['enged', 'szabad'] }
+                        ]
+                    },
+                    {
+                        uid: '2026c_3',
+                        topic: 'dns',
+                        topicBadge: 'Helyi feloldás',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `Melyik fájl adja meg Debian alatt a névfeloldás sorrendjét (${c('hosts: files dns')}), és melyik tartalmazza a DNS szerverek IP-címét?`,
+                        placeholder: '1. sorrend fájl\n2. DNS szerverek fájlja',
+                        solutionIntro: `A sorrend: ${c('/etc/nsswitch.conf')}, a DNS szerverek IP-címei: ${c('/etc/resolv.conf')}.`,
+                        solutionCode: '/etc/nsswitch.conf\n/etc/resolv.conf',
+                        explanation: `A régi ${c('/etc/host.conf')} már nem befolyásolja a sorrendet Debian alatt.`,
+                        rules: [
+                            { label: '/etc/nsswitch.conf', patterns: ['/etc/nsswitch.conf', 'nsswitch.conf'] },
+                            { label: '/etc/resolv.conf', patterns: ['/etc/resolv.conf', 'resolv.conf'] }
+                        ]
+                    },
+                    {
+                        uid: '2026c_4',
+                        topic: 'dns',
+                        topicBadge: 'BIND buktató',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `Miért kötelező a záró pont (${c('.')}) az ${c('NS ns.tilb.sze.hu.')} vagy ${c('www CNAME web.hosting.com.')} végén a zónafájlban?`,
+                        placeholder: 'Mi történne a pont nélkül?',
+                        solutionIntro: `Mert a lezáró pont nélkül a BIND automatikusan <strong>hozzáfűzné az aktuális zóna nevét</strong> (pl. ${c('web.hosting.com.roadrunner.com.')}).`,
+                        solutionCode: null,
+                        explanation: 'A pont nélküli nevek relatívak a zónához képest, a ponttal lezártak teljes (FQDN) nevek.',
+                        rules: [
+                            { label: 'hozzáfűzi / kiegészíti', patterns: ['hozzafuz', 'kiegeszit', 'ragaszt', 'moge'] },
+                            { label: 'zóna / domain név', patterns: ['zona', 'domain', 'utotag', 'fqdn'] }
+                        ]
+                    },
+                    {
+                        uid: '2026c_5',
+                        topic: 'ssh',
+                        topicBadge: 'SCP',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: `Másolja át biztonságosan a helyi ${c('kep.jpg')} fájlt a ${c('vip.tilb.sze.hu')} gépre ${c('diak')} felhasználó home könyvtárába ${c('pic001.jpg')} néven!`,
+                        placeholder: 'pl. scp ...',
+                        solutionIntro: 'Biztonságos másolás SCP-vel:',
+                        solutionCode: 'scp kep.jpg diak@vip.tilb.sze.hu:~/pic001.jpg',
+                        explanation: `Elfogadható a ${c('diak@vip.tilb.sze.hu:pic001.jpg')} forma is, mivel relatív útvonalnál alapból a home könyvtárba másol.`,
+                        rules: [
+                            { label: 'scp', patterns: ['scp'] },
+                            { label: 'kep.jpg', patterns: ['kep.jpg'] },
+                            { label: 'diak@vip.tilb.sze.hu:', patterns: ['diak@vip.tilb.sze.hu:'] },
+                            { label: 'pic001.jpg', patterns: ['pic001.jpg'] }
+                        ]
+                    },
+                    {
+                        uid: '2026c_6',
+                        topic: 'apache',
+                        topicBadge: 'Apache2',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `Mit tesz pontosan az ${c('a2ensite')} parancs a háttérben?`,
+                        placeholder: 'Milyen könyvtárak között és mit hoz létre?',
+                        solutionIntro: `<strong>Szimbolikus linket</strong> hoz létre a ${c('/etc/apache2/sites-enabled')} könyvtárban a ${c('/etc/apache2/sites-available')} megfelelő fájljára.`,
+                        solutionCode: null,
+                        explanation: `Ugyanez igaz az ${c('a2enmod')} (${c('mods-enabled')} -> ${c('mods-available')}) és az ${c('a2enconf')} parancsokra is.`,
+                        rules: [
+                            { label: 'szimbolikus link / softlink', patterns: ['link', 'ln -s'] },
+                            { label: 'sites-enabled', patterns: ['sites-enabled'] },
+                            { label: 'sites-available', patterns: ['sites-available'] }
+                        ]
+                    },
+                    {
+                        uid: '2026c_7',
+                        topic: 'squid',
+                        topicBadge: 'Squid + iptables',
+                        points: 1,
+                        type: 'input',
+                        questionHtml: `Milyen ${c('iptables')} szabállyal irányítja át a ${c('80')}-as TCP portra érkező HTTP kéréseket a ${c('10.0.0.1:3128')}-on figyelő transzparens Squid proxyra?`,
+                        placeholder: 'iptables -t nat ...',
+                        solutionIntro: 'A PREROUTING DNAT szabály:',
+                        solutionCode: 'iptables -t nat -A PREROUTING -p tcp --dport 80 -j DNAT --to-destination 10.0.0.1:3128',
+                        explanation: `A ${c('-t nat')} tábla ${c('PREROUTING')} láncában használjuk a ${c('DNAT')} (vagy helyi átirányításnál ${c('REDIRECT')}) célt.`,
+                        rules: [
+                            { label: '-t nat', patterns: ['-t nat'] },
+                            { label: 'PREROUTING', patterns: ['prerouting'] },
+                            { label: '--dport 80', patterns: ['--dport 80'] },
+                            { label: 'DNAT / REDIRECT', patterns: ['dnat', 'redirect'] },
+                            { label: '10.0.0.1:3128', patterns: ['10.0.0.1:3128', '3128'] }
+                        ]
+                    },
+                    {
+                        uid: '2026c_8',
+                        topic: 'mail',
+                        topicBadge: 'Postfix',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `Mit eredményez a ${c('smtpd_helo_required = yes')} beállítás a ${c('/etc/postfix/main.cf')} fájlban?`,
+                        placeholder: 'Mit követel meg a klienstől?',
+                        solutionIntro: `Megköveteli, hogy a kliens a levélküldés előtt ${c('HELO')} vagy ${c('EHLO')} paranccsal köszönjön be, különben (503-as hibával) elutasítja.`,
+                        solutionCode: null,
+                        explanation: 'Egyszerű spambotok gyakran kihagyják a HELO/EHLO lépést.',
+                        rules: [
+                            { label: 'HELO / EHLO', patterns: ['helo', 'ehlo'] },
+                            { label: 'megköveteli / kötelező / elutasít', patterns: ['kotelez', 'kovetel', 'elutasit', '503', 'kuldeni', 'koszon'] }
+                        ]
+                    },
+                    {
+                        uid: '2026c_9',
+                        topic: 'mail',
+                        topicBadge: 'Courier',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 2,
+                        questionHtml: `Hogyan korlátozható a titkosítatlan Courier POP3/IMAP szerver csak a helyi gépre (${c('localhost')}), és melyik könyvtárban vannak a konfigurációs fájljai?`,
+                        placeholder: 'Könyvtár és a beállítás...',
+                        solutionIntro: `A ${c('/etc/courier')} könyvtárban lévő konfigurációs fájlban az alábbi sorral:`,
+                        solutionCode: 'ADDRESS=127.0.0.1',
+                        explanation: 'Így a titkosítatlan szolgáltatás kívülről nem érhető el, csak helyben.',
+                        rules: [
+                            { label: '/etc/courier', patterns: ['/etc/courier'] },
+                            { label: 'ADDRESS=127.0.0.1', patterns: ['address=127.0.0.1', '127.0.0.1'] }
+                        ]
+                    },
+                    {
+                        uid: '2026c_10',
+                        topic: 'naplozas',
+                        topicBadge: 'syslog-ng',
+                        points: 1,
+                        type: 'textarea',
+                        rows: 3,
+                        questionHtml: `Mi a ${c('syslog-ng')} két legnagyobb előnye a régi ${c('sysklogd')}-hez képest a jegyzet szerint?`,
+                        placeholder: 'Sorold fel a 2 fő előnyt...',
+                        solutionIntro: '1. Támogatja a <strong>TCP protokollt</strong> (így titkosítható, pl. stunnel / TLS segítségével) az UDP mellett.<br>2. <strong>Reguláris kifejezésekkel (regexp)</strong> a naplóüzenetek tartalmára is képes szűrni.',
+                        solutionCode: null,
+                        explanation: 'Emellett modulárisabb (options, source, filter, destination, log blokkok).',
+                        rules: [
+                            { label: 'TCP / TLS titkosítás', patterns: ['tcp', 'tls', 'titkosit'] },
+                            { label: 'regexp / tartalom szűrés', patterns: ['regexp', 'regular', 'tartal', 'szur'] }
+                        ]
+                    }
+                ]
+            }
+        };
+
+        /**
+         * =====================================================================
+         * 3. EXTRA CÉLZOTT TANANYAG-KÉRDÉSEK (CSAK A TÉMAKÖR GYAKORLÓHOZ)
+         * =====================================================================
+         */
+        const EXTRA_TOPIC_QUESTIONS = [
+            {
+                uid: 'extra_tftp_1',
+                topic: 'ftp',
+                topicBadge: 'TFTP (atftpd)',
+                points: 1,
+                type: 'textarea',
+                rows: 2,
+                questionHtml: `Debian alatt melyik fájlban konfigurálható az ${c('atftpd')} TFTP szerver (önálló mód, kiajánlott könyvtár), és használ-e a TFTP protokoll autentikációt?`,
+                placeholder: 'Fájl elérési útja és a válasz az autentikációra...',
+                solutionIntro: `A ${c('/etc/default/atftpd')} fájlban konfigurálható; a TFTP protokoll <strong>nem használ autentikációt</strong>.`,
+                solutionCode: '/etc/default/atftpd',
+                explanation: 'Ha írási jog van a kiajánlott könyvtárra, bárki írhat/módosíthat benne!',
+                rules: [
+                    { label: '/etc/default/atftpd', patterns: ['/etc/default/atftpd'] },
+                    { label: 'nem használ autentikációt', patterns: ['nem', 'nincs'] }
+                ]
+            },
+            {
+                uid: 'extra_samba_1',
+                topic: 'samba',
+                topicBadge: 'Samba',
+                points: 1,
+                type: 'textarea',
+                rows: 3,
+                questionHtml: `Samba (${c('/etc/samba/smb.conf')}) megosztásnál mit jelentenek a ${c('valid users')}, ${c('read only')} és ${c('writeable')} beállítások?`,
+                placeholder: 'Írd le röviden a jelentésüket...',
+                solutionIntro: `A ${c('valid users')} megadja, kik férhetnek hozzá a megosztáshoz; a ${c('read only')} és a ${c('writeable')} egymás inverz szinonimái (csak olvasható vs. írható).`,
+                solutionCode: null,
+                explanation: `Például ${c('read only = yes')} ugyanaz, mint a ${c('writeable = no')}.`,
+                rules: [
+                    { label: 'valid users (kik használhatják)', patterns: ['kik', 'felhasznalo', 'hozzafer', 'hasznal'] },
+                    { label: 'read only / writeable (inverz)', patterns: ['olvashato', 'irhato', 'inverz'] }
+                ]
+            },
+            {
+                uid: 'extra_apache_1',
+                topic: 'apache',
+                topicBadge: 'Apache2',
+                points: 1,
+                type: 'textarea',
+                rows: 2,
+                questionHtml: `Apache2 esetén melyik fájlban adjuk meg, hogy a webszerver a 80-as és a 443-as porton figyeljen, és melyik direktívával?`,
+                placeholder: 'Fájlnév és direktíva...',
+                solutionIntro: `A ${c('/etc/apache2/ports.conf')} fájlban a ${c('Listen')} direktívával:`,
+                solutionCode: 'Listen 80\nListen 443',
+                explanation: 'A 443-as porthoz az alapértelmezett protokoll a https, a többihez a http.',
+                rules: [
+                    { label: 'ports.conf', patterns: ['ports.conf'] },
+                    { label: 'Listen', patterns: ['listen'] },
+                    { label: '443', patterns: ['443'] }
+                ]
+            },
+            {
+                uid: 'extra_apache_2',
+                topic: 'apache',
+                topicBadge: 'Apache2',
+                points: 1,
+                type: 'textarea',
+                rows: 2,
+                questionHtml: `Mit eredményez az Apache2 ${c('apache2.conf')} fájljában a ${c('KeepAlive On')} beállítás?`,
+                placeholder: 'Írd le a hatását...',
+                solutionIntro: 'Egy kliens <strong>egyetlen TCP kapcsolat alatt több HTTP kérést</strong> is küldhet (nem szakad meg azonnal a kapcsolat minden kérés után).',
+                solutionCode: null,
+                explanation: 'Hasznos, ha az oldal sok elemből (képek, CSS, JS) áll.',
+                rules: [
+                    { label: 'egy TCP kapcsolat', patterns: ['egy', 'tcp', 'kapcsolat'] },
+                    { label: 'több kérés', patterns: ['tobb', 'keres'] }
+                ]
+            },
+            {
+                uid: 'extra_apache_3',
+                topic: 'apache',
+                topicBadge: 'Apache2',
+                points: 1,
+                type: 'textarea',
+                rows: 2,
+                questionHtml: `Mit eredményez az Apache2-ben a ${c('HostnameLookups On')} beállítás, és miért szokták inkább ${c('Off')}-on hagyni?`,
+                placeholder: 'Mit naplóz, és mi a hátránya?',
+                solutionIntro: 'A naplófájlokban az IP-címek helyett a kliensek <strong>hosztneve</strong> is megjelenik, de ehhez minden kérésnél <strong>reverse DNS</strong> lekérdezés kell, ami terheli a szervert és a hálózatot.',
+                solutionCode: null,
+                explanation: 'Nagy forgalmú webszerveren jelentősen lassíthatja a kiszolgálást.',
+                rules: [
+                    { label: 'hosztnév a naplóban', patterns: ['hosztnev', 'nev', 'naplo', 'log'] },
+                    { label: 'reverse DNS / terhelés', patterns: ['reverse', 'dns', 'terhel', 'lass'] }
+                ]
+            },
+            {
+                uid: 'extra_dns_1',
+                topic: 'dns',
+                topicBadge: 'BIND',
+                points: 1,
+                type: 'textarea',
+                rows: 2,
+                questionHtml: `BIND konfigurációban miért ${c('type hint;')} típusú a gyökér (${c('.')}) zóna?`,
+                placeholder: 'Írd le röviden, miért "hint"...',
+                solutionIntro: 'Mert a root DNS szerverek IP-címei időnként változhatnak; a fájl csak kiindulási tipp (hint), amelyből a szerver induláskor lekéri az aktuális root-listát és kiválasztja a leggyorsabbat.',
+                solutionCode: null,
+                explanation: `Debianon ez a lista a ${c('/usr/share/dns/root.hints')} fájlban található.`,
+                rules: [
+                    { label: 'root DNS szerverek', patterns: ['root', 'gyoker'] },
+                    { label: 'változhat / lekéri az aktuálisat', patterns: ['valtoz', 'aktualis', 'leker', 'tipp', 'lista'] }
+                ]
+            },
+            {
+                uid: 'extra_ssh_1',
+                topic: 'ssh',
+                topicBadge: 'SSH',
+                points: 1,
+                type: 'textarea',
+                rows: 2,
+                questionHtml: `Milyen jogosultságot (oktális számmal) kell adni a privát SSH kulcsfájlra (${c('~/.ssh/id_rsa')}), és a távoli szerveren melyik fájlba kerül a publikus kulcs?`,
+                placeholder: 'Jogosultság (pl. 600) és a távoli fájl neve...',
+                solutionIntro: `A privát kulcsra ${c('600')} jogot kell adni, a publikus kulcs pedig a távoli gépen a ${c('~/.ssh/authorized_keys')} fájlba kerül.`,
+                solutionCode: 'chmod 600 ~/.ssh/id_rsa\n~/.ssh/authorized_keys',
+                explanation: 'Ha a privát kulcs mások által olvasható, az SSH kliens biztonsági okból megtagadja a használatát.',
+                rules: [
+                    { label: '600', patterns: ['600'] },
+                    { label: 'authorized_keys', patterns: ['authorized_keys'] }
+                ]
+            },
+            {
+                uid: 'extra_mail_1',
+                topic: 'mail',
+                topicBadge: 'Postfix',
+                points: 1,
+                type: 'textarea',
+                rows: 2,
+                questionHtml: `Mire szolgál a ${c('relayhost = rs1.sze.hu')} beállítás a Postfix ${c('/etc/postfix/main.cf')} fájljában?`,
+                placeholder: 'Írd le a hatását...',
+                solutionIntro: `Központi kimenő SMTP (relay) szervert állít be: a Postfix minden kimenő levelet az ${c('rs1.sze.hu')} szerveren keresztül továbbít.`,
+                solutionCode: null,
+                explanation: 'Akkor hasznos, ha a belső hálózatból csak egy központi levelezőszerveren keresztül szabad kifelé levelet küldeni.',
+                rules: [
+                    { label: 'rs1.sze.hu', patterns: ['rs1.sze.hu'] },
+                    { label: 'kimenő / központi / relay / továbbít', patterns: ['kimeno', 'kozponti', 'relay', 'tovabbit', 'keresztul'] }
+                ]
+            }
+        ];
+
+        /**
+         * Egyesített, duplikációmentes kérdésbank a Témakör szerinti gyakorláshoz.
+         */
+        function buildTopicQuestionBank() {
+            const bank = [];
+            const seen = new Set();
+
+            Object.values(EXAMS).forEach(exam => {
+                exam.questions.forEach(q => {
+                    if (!seen.has(q.uid)) {
+                        seen.add(q.uid);
+                        bank.push({
+                            ...q,
+                            sourceLabel: exam.badge
+                        });
+                    }
+                });
+            });
+
+            EXTRA_TOPIC_QUESTIONS.forEach(q => {
+                if (!seen.has(q.uid)) {
+                    seen.add(q.uid);
+                    bank.push({
+                        ...q,
+                        sourceLabel: 'Tananyag extra'
+                    });
+                }
+            });
+
+            return bank;
+        }
+
+        const ALL_TOPIC_QUESTIONS = buildTopicQuestionBank();
+
+        /**
+         * =====================================================================
+         * 4. ÁLLAPOTKEZELÉS ÉS LOCALSTORAGE (`nos_zh2_hub_v1`)
+         * =====================================================================
+         */
+        const STORAGE_KEY = 'nos_zh2_hub_v1';
+
+        function createEmptyExamProgress() {
+            return {
+                answers: {},       // { [uid]: string }
+                submitted: false,
+                scores: {},        // { [uid]: number } (0..points)
+                matchDetails: {}   // { [uid]: { matched: string[], missing: string[], autoScore: number } }
+            };
+        }
+
+        let appState = {
+            theme: 'dark',
+            activeSection: 'past',      // 'past' | 'pred' | 'topic'
+            activePastId: 'past_2025a',
+            activePredId: 'pred_2026a',
+            examProgress: {},           // { [examId]: ExamProgress }
+            topicConfig: {
+                selectedTopics: ['all'], // ['all'] vagy topic id-k tömbje
+                count: 10,               // 5 | 10 | 'all'
+                shuffle: true
+            },
+            activeTopicQuestionUids: [], // aktuálisan generált témakör-teszt kérdései
+            topicProgress: createEmptyExamProgress()
+        };
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === 'object') {
+                    appState.theme = parsed.theme === 'light' ? 'light' : 'dark';
+                    if (['past', 'pred', 'topic'].includes(parsed.activeSection)) {
+                        appState.activeSection = parsed.activeSection;
+                    }
+                    if (parsed.activePastId && EXAMS[parsed.activePastId]) {
+                        appState.activePastId = parsed.activePastId;
+                    }
+                    if (parsed.activePredId && EXAMS[parsed.activePredId]) {
+                        appState.activePredId = parsed.activePredId;
+                    }
+                    if (parsed.examProgress && typeof parsed.examProgress === 'object') {
+                        appState.examProgress = parsed.examProgress;
+                    }
+                    if (parsed.topicConfig && typeof parsed.topicConfig === 'object') {
+                        appState.topicConfig = Object.assign(appState.topicConfig, parsed.topicConfig);
+                    }
+                    if (Array.isArray(parsed.activeTopicQuestionUids)) {
+                        appState.activeTopicQuestionUids = parsed.activeTopicQuestionUids;
+                    }
+                    if (parsed.topicProgress && typeof parsed.topicProgress === 'object') {
+                        appState.topicProgress = Object.assign(createEmptyExamProgress(), parsed.topicProgress);
+                    }
+                }
+            } catch (err) {
+                console.warn('LocalStorage betöltési hiba:', err);
+            }
+        }
+
+        let saveStatusTimeout = null;
+        function saveState(showTimestamp = false) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                if (showTimestamp) {
+                    const el = document.getElementById('saveStatus');
+                    if (el) {
+                        const now = new Date().toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                        el.textContent = `Mentve: ${now}`;
+                        clearTimeout(saveStatusTimeout);
+                        saveStatusTimeout = setTimeout(() => {
+                            el.textContent = 'Automatikus mentés aktív';
+                        }, 2400);
+                    }
+                }
+            } catch (err) {
+                console.warn('LocalStorage mentési hiba:', err);
+            }
+        }
+
+        function getExamProgress(examId) {
+            if (!appState.examProgress[examId]) {
+                appState.examProgress[examId] = createEmptyExamProgress();
+            }
+            return appState.examProgress[examId];
+        }
+
+        /**
+         * Visszaadja az aktuálisan aktív feladatsor adatait és állapotát.
+         */
+        function getCurrentContext() {
+            if (appState.activeSection === 'past') {
+                const exam = EXAMS[appState.activePastId];
+                return {
+                    id: exam.id,
+                    badge: exam.badge,
+                    title: exam.title,
+                    description: exam.description,
+                    questions: exam.questions,
+                    progress: getExamProgress(exam.id)
+                };
+            }
+            if (appState.activeSection === 'pred') {
+                const exam = EXAMS[appState.activePredId];
+                return {
+                    id: exam.id,
+                    badge: exam.badge,
+                    title: exam.title,
+                    description: exam.description,
+                    questions: exam.questions,
+                    progress: getExamProgress(exam.id)
+                };
+            }
+            // Témakör szerinti gyakorlás
+            const qMap = Object.fromEntries(ALL_TOPIC_QUESTIONS.map(q => [q.uid, q]));
+            const questions = appState.activeTopicQuestionUids
+                .map(uid => qMap[uid])
+                .filter(Boolean);
+
+            const selectedNames = appState.topicConfig.selectedTopics.includes('all')
+                ? 'Összes témakör'
+                : appState.topicConfig.selectedTopics.map(id => TOPIC_NAME_MAP[id] || id).join(', ');
+
+            return {
+                id: 'topic_custom',
+                badge: 'Témakör gyakorló',
+                title: 'Egyéni témakör gyakorló feladatsor',
+                description: `Kiválasztott témák: ${selectedNames}`,
+                questions,
+                progress: appState.topicProgress
+            };
+        }
+
+        /**
+         * =====================================================================
+         * 5. TÉMAVÁLTÓ (DARK / LIGHT)
+         * =====================================================================
+         */
+        function applyTheme() {
+            document.documentElement.classList.toggle('dark', appState.theme === 'dark');
+        }
+
+        document.getElementById('themeToggleBtn').addEventListener('click', () => {
+            appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
+            applyTheme();
+            saveState();
+        });
+
+        /**
+         * =====================================================================
+         * 6. BEÉPÍTETT IDŐMÉRŐ (30 PERCES VISSZASZÁMLÁLÓ / STOPPER)
+         * =====================================================================
+         */
+        const COUNTDOWN_START = 30 * 60;
+        const timer = {
+            mode: 'countdown', // 'countdown' | 'stopwatch'
+            seconds: COUNTDOWN_START,
+            running: false,
+            intervalId: null
+        };
+
+        function formatClock(sec) {
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function updateTimerUI() {
+            const display = document.getElementById('timerDisplay');
+            const modeBtn = document.getElementById('timerModeBtn');
+            const playIcon = document.getElementById('timerPlayIcon');
+            const pauseIcon = document.getElementById('timerPauseIcon');
+            const toggleLabel = document.getElementById('timerToggleLabel');
+
+            display.textContent = formatClock(timer.seconds);
+            modeBtn.textContent = timer.mode === 'countdown' ? '30p ↓' : 'Stopper ↑';
+
+            playIcon.classList.toggle('hidden', timer.running);
+            pauseIcon.classList.toggle('hidden', !timer.running);
+            toggleLabel.textContent = timer.running ? 'Szünet' : 'Start';
+
+            const isLow = timer.mode === 'countdown' && timer.seconds <= 300;
+            display.classList.toggle('text-rose-600', isLow);
+            display.classList.toggle('dark:text-rose-400', isLow);
+            display.classList.toggle('text-slate-800', !isLow);
+            display.classList.toggle('dark:text-slate-100', !isLow);
+        }
+
+        function stopTimer() {
+            if (timer.intervalId) {
+                clearInterval(timer.intervalId);
+                timer.intervalId = null;
+            }
+            timer.running = false;
+            updateTimerUI();
+        }
+
+        document.getElementById('timerToggleBtn').addEventListener('click', () => {
+            if (timer.running) {
+                stopTimer();
+                return;
+            }
+            if (timer.mode === 'countdown' && timer.seconds <= 0) {
+                timer.seconds = COUNTDOWN_START;
+            }
+            timer.running = true;
+            timer.intervalId = setInterval(() => {
+                if (timer.mode === 'countdown') {
+                    if (timer.seconds > 0) {
+                        timer.seconds--;
+                        updateTimerUI();
+                        if (timer.seconds === 0) {
+                            stopTimer();
+                            showToast('Lejárt a 30 perces ZH idő!', 'warning');
+                        }
+                    }
+                } else {
+                    timer.seconds++;
+                    updateTimerUI();
+                }
+            }, 1000);
+            updateTimerUI();
+        });
+
+        document.getElementById('timerResetBtn').addEventListener('click', () => {
+            stopTimer();
+            timer.seconds = timer.mode === 'countdown' ? COUNTDOWN_START : 0;
+            updateTimerUI();
+        });
+
+        document.getElementById('timerModeBtn').addEventListener('click', () => {
+            stopTimer();
+            timer.mode = timer.mode === 'countdown' ? 'stopwatch' : 'countdown';
+            timer.seconds = timer.mode === 'countdown' ? COUNTDOWN_START : 0;
+            updateTimerUI();
+            showToast(
+                timer.mode === 'countdown' ? 'Időmérő: 30 perces visszaszámláló' : 'Időmérő: Stopper mód',
+                'info'
+            );
+        });
+
+        /**
+         * =====================================================================
+         * 7. RUGALMAS KULCSSZÓ-ELLENŐRZŐ ÉS JEGYSZÁMÍTÁS
+         * =====================================================================
+         */
+        function normalizeText(str) {
+            return String(str || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '') // ékezetek eltávolítása
+                .replace(/\s+/g, ' ')           // többszörös whitespace összevonása
+                .trim();
+        }
+
+        function evaluateQuestion(question, rawAnswer) {
+            const trimmed = String(rawAnswer || '').trim();
+            const norm = normalizeText(trimmed);
+            const matched = [];
+            const missing = [];
+
+            if (!trimmed) {
+                question.rules.forEach(r => missing.push(r.label));
+                return { matched, missing, autoScore: 0 };
+            }
+
+            question.rules.forEach(rule => {
+                let hit = false;
+                if (rule.regex) {
+                    hit = rule.regex.test(trimmed) || rule.regex.test(norm);
+                } else if (Array.isArray(rule.patterns)) {
+                    hit = rule.patterns.some(pat => norm.includes(normalizeText(pat)));
+                }
+                if (hit) matched.push(rule.label);
+                else missing.push(rule.label);
+            });
+
+            const totalRules = question.rules.length || 1;
+            const ratio = matched.length / totalRules;
+
+            let autoScore = 0;
+            if (question.points === 1) {
+                autoScore = missing.length === 0 ? 1 : 0;
+            } else {
+                // Többpontos feladatnál arányos becslés (0..points)
+                autoScore = Math.round(ratio * question.points);
+            }
+
+            return { matched, missing, autoScore };
+        }
+
+        function calculateStats(questions, progress) {
+            const maxPoints = questions.reduce((sum, q) => sum + (q.points || 1), 0);
+            let earnedPoints = 0;
+            let answeredCount = 0;
+
+            questions.forEach(q => {
+                if (String(progress.answers[q.uid] || '').trim().length > 0) {
+                    answeredCount++;
+                }
+                const sc = Number(progress.scores[q.uid] || 0);
+                if (!Number.isNaN(sc)) {
+                    earnedPoints += Math.max(0, Math.min(q.points, sc));
+                }
+            });
+
+            const percent = maxPoints > 0 ? Math.round((earnedPoints / maxPoints) * 100) : 0;
+            const grade = getGradeFromPercent(percent);
+
+            return { earnedPoints, maxPoints, percent, answeredCount, grade };
+        }
+
+        function getGradeFromPercent(percent) {
+            if (percent >= 90) {
+                return {
+                    num: 5,
+                    label: 'Jeles (5)',
+                    badgeClass: 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
+                };
+            }
+            if (percent >= 80) {
+                return {
+                    num: 4,
+                    label: 'Jó (4)',
+                    badgeClass: 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-500/30'
+                };
+            }
+            if (percent >= 70) {
+                return {
+                    num: 3,
+                    label: 'Közepes (3)',
+                    badgeClass: 'bg-yellow-50 dark:bg-yellow-500/15 text-yellow-700 dark:text-yellow-300 border-yellow-200 dark:border-yellow-500/30'
+                };
+            }
+            if (percent >= 60) {
+                return {
+                    num: 2,
+                    label: 'Elégséges (2)',
+                    badgeClass: 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/30'
+                };
+            }
+            return {
+                num: 1,
+                label: 'Elégtelen (1)',
+                badgeClass: 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-500/25'
+            };
+        }
+
+        /**
+         * =====================================================================
+         * 8. RENDERELŐ FÜGGVÉNYEK
+         * =====================================================================
+         */
+        function escapeHtml(text) {
+            return String(text || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function updateMainNavUI() {
+            ['past', 'pred', 'topic'].forEach(sec => {
+                const btn = document.getElementById(`navBtn-${sec}`);
+                const active = appState.activeSection === sec;
+                if (active) {
+                    btn.className = 'flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-bold transition-all bg-[#00a896]/10 dark:bg-[#38bdf8]/10 border-[#00a896] dark:border-[#38bdf8] text-[#00796b] dark:text-[#38bdf8] shadow-sm';
+                } else {
+                    btn.className = 'flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold transition-all bg-slate-50 dark:bg-[#111827] border-slate-200 dark:border-[#1f2937] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:border-slate-300 dark:hover:border-slate-700';
+                }
+            });
+        }
+
+        function renderSelectorArea() {
+            const area = document.getElementById('selectorArea');
+
+            if (appState.activeSection === 'past' || appState.activeSection === 'pred') {
+                const sectionExams = Object.values(EXAMS).filter(e => e.section === appState.activeSection);
+                const activeId = appState.activeSection === 'past' ? appState.activePastId : appState.activePredId;
+                const gridCols = appState.activeSection === 'past'
+                    ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+                    : 'grid-cols-1 sm:grid-cols-3';
+
+                const sectionHeading = appState.activeSection === 'past'
+                    ? 'Válassz egy korábbi 2. ZH feladatsort (2021–2025):'
+                    : 'Válassz egy 2026-os predikciós minta ZH-t (3 teljes 10 pontos sor):';
+
+                let cardsHtml = '';
+                sectionExams.forEach(exam => {
+                    const isSelected = exam.id === activeId;
+                    const prog = getExamProgress(exam.id);
+                    const stats = calculateStats(exam.questions, prog);
+
+                    const borderClass = isSelected
+                        ? 'border-2 border-[#00a896] dark:border-[#38bdf8] bg-white dark:bg-[#111827] shadow-md shadow-[#00a896]/10'
+                        : 'border border-slate-200 dark:border-[#1f2937] bg-white/75 dark:bg-[#111827]/65 hover:border-slate-300 dark:hover:border-slate-700';
+
+                    let statusPill = `<span class="px-2 py-0.5 rounded-lg text-[11px] font-mono font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">${stats.answeredCount}/${exam.questions.length} kitöltve</span>`;
+                    if (prog.submitted) {
+                        statusPill = `<span class="px-2 py-0.5 rounded-lg text-[11px] font-mono font-bold border ${stats.grade.badgeClass}">${stats.earnedPoints}/${stats.maxPoints} p • ${stats.grade.label}</span>`;
+                    }
+
+                    cardsHtml += `
+                        <button type="button" onclick="selectExam('${exam.id}')"
+                            class="text-left p-4 rounded-2xl transition-all flex flex-col justify-between gap-3 ${borderClass}">
+                            <div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[11px] font-mono font-semibold text-[#00a896] dark:text-[#38bdf8]">${escapeHtml(exam.badge)}</span>
+                                    <span class="text-[11px] font-mono text-slate-400">${exam.questions.length} feladat • ${stats.maxPoints} p</span>
+                                </div>
+                                <h3 class="mt-1.5 font-bold text-sm sm:text-base text-slate-900 dark:text-white leading-snug">${escapeHtml(exam.shortTitle)}</h3>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#1f2937]">
+                                ${statusPill}
+                                <span class="text-xs font-semibold ${isSelected ? 'text-[#00a896] dark:text-[#38bdf8]' : 'text-slate-400'}">
+                                    ${isSelected ? 'Aktív ●' : 'Megnyitás →'}
+                                </span>
+                            </div>
+                        </button>
+                    `;
+                });
+
+                area.innerHTML = `
+                    <div class="space-y-3">
+                        <p class="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400">${sectionHeading}</p>
+                        <div class="grid ${gridCols} gap-3">${cardsHtml}</div>
+                    </div>
+                `;
+                return;
+            }
+
+            // 3. SZEKCIÓ: TÉMAKÖR SZERINTI GYAKORLÁS SZŰRŐ PANEL
+            const selected = appState.topicConfig.selectedTopics;
+            const isAll = selected.includes('all');
+
+            // Darabszámok témakörönként
+            const topicCounts = {};
+            TOPICS.forEach(t => { topicCounts[t.id] = 0; });
+            ALL_TOPIC_QUESTIONS.forEach(q => {
+                if (topicCounts[q.topic] !== undefined) topicCounts[q.topic]++;
+            });
+
+            const filteredPool = getFilteredTopicPool();
+
+            let chipsHtml = `
+                <button type="button" onclick="toggleTopicFilter('all')"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-all ${
+                        isAll
+                            ? 'bg-[#00a896] text-white border-[#00a896] shadow-sm'
+                            : 'bg-slate-50 dark:bg-[#0b1120] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-[#1f2937] hover:border-[#38bdf8]'
+                    }">
+                    <span>Összes téma</span>
+                    <span class="px-1.5 py-0.5 rounded-md text-[10px] font-mono ${isAll ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-800'}">${ALL_TOPIC_QUESTIONS.length}</span>
+                </button>
+            `;
+
+            TOPICS.forEach(t => {
+                const active = !isAll && selected.includes(t.id);
+                chipsHtml += `
+                    <button type="button" onclick="toggleTopicFilter('${t.id}')"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-all ${
+                            active
+                                ? 'bg-[#00a896] text-white border-[#00a896] shadow-sm'
+                                : 'bg-slate-50 dark:bg-[#0b1120] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-[#1f2937] hover:border-[#38bdf8]'
+                        }">
+                        <span>${escapeHtml(t.name)}</span>
+                        <span class="px-1.5 py-0.5 rounded-md text-[10px] font-mono ${active ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-800'}">${topicCounts[t.id]}</span>
+                    </button>
+                `;
+            });
+
+            const countOptions = [
+                { val: 5, label: '5 kérdés' },
+                { val: 10, label: '10 kérdés' },
+                { val: 'all', label: `Összes (${filteredPool.length})` }
+            ];
+
+            const countBtnsHtml = countOptions.map(opt => {
+                const active = appState.topicConfig.count === opt.val;
+                return `
+                    <button type="button" onclick="setTopicCount(${typeof opt.val === 'number' ? opt.val : "'all'"})"
+                        class="px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all ${
+                            active
+                                ? 'bg-[#38bdf8]/15 border-[#38bdf8] text-[#0284c7] dark:text-[#38bdf8]'
+                                : 'bg-slate-50 dark:bg-[#0b1120] border-slate-200 dark:border-[#1f2937] text-slate-600 dark:text-slate-400 hover:border-slate-400'
+                        }">
+                        ${opt.label}
+                    </button>
+                `;
+            }).join('');
+
+            area.innerHTML = `
+                <div class="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-[#1f2937] p-5 sm:p-6 shadow-sm space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">Témakör szerinti gyakorlás</h2>
+                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
+                                Válassz ki egy vagy több témakört az egyesített kérdésbankból (korábbi ZH-k + 2026-os predikciók + extra tananyag-kérdések)!
+                            </p>
+                        </div>
+                        <span class="self-start sm:self-center shrink-0 px-3 py-1 rounded-xl text-xs font-mono font-semibold bg-[#00a896]/15 text-[#00a896] dark:text-[#38bdf8] border border-[#00a896]/30">
+                            ${filteredPool.length} elérhető kérdés
+                        </span>
+                    </div>
+
+                    <!-- Témakör chipek -->
+                    <div class="flex flex-wrap gap-2">${chipsHtml}</div>
+
+                    <!-- Beállítások + Indítás gomb -->
+                    <div class="pt-4 border-t border-slate-100 dark:border-[#1f2937] flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">Kérdésszám:</span>
+                                ${countBtnsHtml}
+                            </div>
+
+                            <label class="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300 cursor-pointer select-none ml-1">
+                                <input type="checkbox" ${appState.topicConfig.shuffle ? 'checked' : ''} onchange="toggleTopicShuffle(this.checked)"
+                                    class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-[#00a896] focus:ring-[#38bdf8]">
+                                <span>Kérdések megkeverése</span>
+                            </label>
+                        </div>
+
+                        <button type="button" onclick="startTopicPractice()"
+                            class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-gradient-to-r from-[#00a896] to-[#0284c7] hover:brightness-110 active:scale-[0.99] text-white shadow-md shadow-[#00a896]/20 transition-all">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <span>Gyakorló feladatsor indítása</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderResultPanels(ctx) {
+            const topPanel = document.getElementById('resultPanelTop');
+            const bottomPanel = document.getElementById('resultPanelBottom');
+
+            if (!ctx.progress.submitted || ctx.questions.length === 0) {
+                topPanel.classList.add('hidden');
+                bottomPanel.classList.add('hidden');
+                return;
+            }
+
+            const stats = calculateStats(ctx.questions, ctx.progress);
+
+            const pillsHtml = ctx.questions.map((q, idx) => {
+                const sc = Number(ctx.progress.scores[q.uid] || 0);
+                let pillClass = 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-500/30';
+                let symbol = '✕';
+                if (sc >= q.points) {
+                    pillClass = 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30';
+                    symbol = '✓';
+                } else if (sc > 0) {
+                    pillClass = 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/30';
+                    symbol = `${sc}/${q.points}`;
+                }
+                return `
+                    <button type="button" onclick="scrollToQuestion(${idx + 1})"
+                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-mono font-semibold border transition-colors hover:brightness-95 ${pillClass}">
+                        <span>#${idx + 1}</span>
+                        <span>${symbol}</span>
+                    </button>
+                `;
+            }).join('');
+
+            const innerHtml = `
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#00a896] dark:text-[#38bdf8]">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <span>Kiértékelés összefoglalója</span>
+                        </div>
+                        <h3 class="mt-1 text-lg sm:text-xl font-bold text-slate-900 dark:text-white">${escapeHtml(ctx.title)}</h3>
+                        <p class="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                            A rugalmas kulcsszó-ellenőrzés lefutott. Bármelyik feladatnál kézzel felülbírálhatod a pontszámot, és a jegyed azonnal frissül.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3 shrink-0">
+                        <div class="text-center px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-[#0b1120] border border-slate-200 dark:border-[#1f2937]">
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pontszám</div>
+                            <div class="text-2xl font-extrabold font-mono text-slate-900 dark:text-white">
+                                ${stats.earnedPoints}<span class="text-base font-semibold text-slate-400">/${stats.maxPoints}</span>
+                            </div>
+                        </div>
+                        <div class="text-center px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-[#0b1120] border border-slate-200 dark:border-[#1f2937]">
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Százalék</div>
+                            <div class="text-2xl font-extrabold font-mono text-slate-900 dark:text-white">${stats.percent}%</div>
+                        </div>
+                        <div class="text-center px-4 py-2.5 rounded-2xl border min-w-[8.5rem] ${stats.grade.badgeClass}">
+                            <div class="text-[11px] font-semibold uppercase tracking-wider opacity-80">ZH Jegy</div>
+                            <div class="text-lg sm:text-xl font-extrabold mt-0.5">${stats.grade.label}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 dark:border-[#1f2937]">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 mr-1">Feladatok:</span>
+                        ${pillsHtml}
+                    </div>
+                </div>
+            `;
+
+            topPanel.innerHTML = innerHtml;
+            bottomPanel.innerHTML = innerHtml;
+            topPanel.classList.remove('hidden');
+            bottomPanel.classList.remove('hidden');
+        }
+
+        function renderActiveExam() {
+            const ctx = getCurrentContext();
+            const headerArea = document.getElementById('examHeaderArea');
+            const container = document.getElementById('questionsContainer');
+            const bottomArea = document.getElementById('bottomActionsArea');
+
+            // Ha a Témakör gyakorlóban még nincs elindítva feladatsor
+            if (ctx.questions.length === 0) {
+                headerArea.classList.add('hidden');
+                bottomArea.classList.add('hidden');
+                document.getElementById('resultPanelTop').classList.add('hidden');
+                document.getElementById('resultPanelBottom').classList.add('hidden');
+                container.innerHTML = `
+                    <div class="rounded-2xl bg-white dark:bg-[#111827] border border-dashed border-slate-300 dark:border-[#1f2937] p-8 sm:p-12 text-center space-y-2">
+                        <div class="w-12 h-12 mx-auto rounded-2xl bg-[#00a896]/15 text-[#00a896] dark:text-[#38bdf8] flex items-center justify-center">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Még nincs elindított gyakorló feladatsor</h3>
+                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                            Fent válaszd ki a gyakorolni kívánt témaköröket és a kérdésszámot, majd kattints a <strong>„Gyakorló feladatsor indítása”</strong> gombra!
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            headerArea.classList.remove('hidden');
+            bottomArea.classList.remove('hidden');
+
+            const stats = calculateStats(ctx.questions, ctx.progress);
+            document.getElementById('activeExamBadge').textContent = ctx.badge;
+            document.getElementById('activeExamMeta').textContent = `${ctx.questions.length} feladat • max. ${stats.maxPoints} pont`;
+            document.getElementById('activeExamTitle').textContent = ctx.title;
+            document.getElementById('activeExamDesc').textContent = ctx.description;
+            document.getElementById('progressText').textContent = `${stats.answeredCount} / ${ctx.questions.length}`;
+            document.getElementById('progressBar').style.width = `${Math.round((stats.answeredCount / ctx.questions.length) * 100)}%`;
+            document.getElementById('evaluateBtnText').textContent = ctx.progress.submitted
+                ? 'Teszt újraértékelése'
+                : 'Teszt kiértékelése';
+
+            renderResultPanels(ctx);
+
+            // Kérdéskártyák renderelése
+            let html = '';
+            ctx.questions.forEach((q, idx) => {
+                const num = idx + 1;
+                const userAnswer = ctx.progress.answers[q.uid] || '';
+                const isSubmitted = ctx.progress.submitted;
+                const score = Number(ctx.progress.scores[q.uid] || 0);
+                const matchInfo = ctx.progress.matchDetails[q.uid] || null;
+
+                let cardBorder = 'border-slate-200 dark:border-[#1f2937]';
+                let statusBadge = '';
+                if (isSubmitted) {
+                    if (score >= q.points) {
+                        cardBorder = 'border-emerald-400/70 dark:border-emerald-500/45';
+                        statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">✓ Helyes (+${score} p)</span>`;
+                    } else if (score > 0) {
+                        cardBorder = 'border-amber-400/70 dark:border-amber-500/45';
+                        statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30">◐ Részpont (${score}/${q.points} p)</span>`;
+                    } else {
+                        cardBorder = 'border-rose-400/70 dark:border-rose-500/45';
+                        statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30">✕ Hibás (0 p)</span>`;
+                    }
+                }
+
+                // Opcionális prompt vagy snippet
+                let extraBox = '';
+                if (q.prompt) {
+                    extraBox = `
+                        <div class="mt-3 rounded-xl bg-slate-900 dark:bg-[#0b1120] border border-slate-700/80 dark:border-[#1f2937] px-3.5 py-2.5 font-mono text-xs sm:text-sm text-emerald-400 overflow-x-auto">
+                            ${escapeHtml(q.prompt)}
+                        </div>
+                    `;
+                } else if (q.snippet) {
+                    extraBox = `
+                        <pre class="mt-3 rounded-xl bg-slate-100 dark:bg-[#0b1120] border border-slate-200 dark:border-[#1f2937] px-3.5 py-2.5 font-mono text-xs sm:text-sm text-[#00796b] dark:text-[#38bdf8] overflow-x-auto">${escapeHtml(q.snippet)}</pre>
+                    `;
+                }
+
+                // Beviteli mező (JetBrains Mono)
+                const fieldClass = 'w-full rounded-xl bg-slate-50 dark:bg-[#0b1120] border border-slate-300 dark:border-slate-700/90 focus:border-[#00a896] dark:focus:border-[#38bdf8] focus:ring-2 focus:ring-[#38bdf8]/20 outline-none px-3.5 py-3 font-mono text-xs sm:text-sm leading-relaxed text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 transition-all';
+
+                const inputHtml = q.type === 'input'
+                    ? `<input type="text" id="ans-${q.uid}" data-uid="${q.uid}" autocomplete="off" spellcheck="false" value="${escapeHtml(userAnswer)}" placeholder="${escapeHtml(q.placeholder || '')}" class="${fieldClass}" />`
+                    : `<textarea id="ans-${q.uid}" data-uid="${q.uid}" rows="${q.rows || 3}" spellcheck="false" placeholder="${escapeHtml(q.placeholder || '')}" class="${fieldClass} resize-y">${escapeHtml(userAnswer)}</textarea>`;
+
+                // Kiértékelés blokk
+                let reviewHtml = '';
+                if (isSubmitted) {
+                    let chipsHtml = '';
+                    if (matchInfo) {
+                        const okChips = matchInfo.matched.map(lbl =>
+                            `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono bg-emerald-100/80 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300">✓ ${escapeHtml(lbl)}</span>`
+                        ).join('');
+                        const missChips = matchInfo.missing.map(lbl =>
+                            `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-400">○ ${escapeHtml(lbl)}</span>`
+                        ).join('');
+                        chipsHtml = `
+                            <div class="pt-3 border-t border-slate-200/80 dark:border-[#1f2937]">
+                                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                                    Felismert / hiányzó kulcsszavak:
+                                </div>
+                                <div class="flex flex-wrap gap-1.5">${okChips}${missChips}</div>
+                            </div>
+                        `;
+                    }
+
+                    // Kézi felülbíráló gombok (1 pontosnál Helyes/Hibás, többpontosnál 0..maxPont)
+                    let overrideBtnsHtml = '';
+                    if (q.points === 1) {
+                        const okCls = score === 1
+                            ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                            : 'bg-white dark:bg-[#111827] text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:border-emerald-500';
+                        const badCls = score === 0
+                            ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
+                            : 'bg-white dark:bg-[#111827] text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:border-rose-500';
+                        overrideBtnsHtml = `
+                            <button type="button" onclick="overrideScore('${q.uid}', 1)" class="px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all ${okCls}">Helyes (+1 p)</button>
+                            <button type="button" onclick="overrideScore('${q.uid}', 0)" class="px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all ${badCls}">Hibás (0 p)</button>
+                        `;
+                    } else {
+                        for (let p = 0; p <= q.points; p++) {
+                            const active = score === p;
+                            let cls = 'bg-white dark:bg-[#111827] text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:border-[#38bdf8]';
+                            if (active) {
+                                cls = p === q.points
+                                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                                    : (p === 0 ? 'bg-rose-600 text-white border-rose-600 shadow-sm' : 'bg-amber-500 text-white border-amber-500 shadow-sm');
+                            }
+                            overrideBtnsHtml += `<button type="button" onclick="overrideScore('${q.uid}', ${p})" class="px-3 py-1.5 rounded-xl text-xs font-mono font-bold border transition-all ${cls}">${p} p</button>`;
+                        }
+                    }
+
+                    reviewHtml = `
+                        <div class="mt-4 rounded-xl bg-slate-50 dark:bg-[#0b1120] border border-slate-200 dark:border-[#1f2937] p-4 space-y-3">
+                            <div class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#00a896] dark:text-[#38bdf8]">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <span>Hivatalos mintamegoldás</span>
+                            </div>
+
+                            ${q.solutionIntro ? `<div class="text-sm text-slate-800 dark:text-slate-200 leading-relaxed">${q.solutionIntro}</div>` : ''}
+                            ${q.solutionCode ? `<pre class="p-3.5 rounded-xl bg-slate-900 dark:bg-black/75 border border-slate-700/80 dark:border-[#1f2937] text-emerald-300 font-mono text-xs sm:text-sm overflow-x-auto leading-relaxed">${escapeHtml(q.solutionCode)}</pre>` : ''}
+                            ${q.explanation ? `<p class="text-xs sm:text-[13px] text-slate-600 dark:text-slate-400 leading-relaxed"><span class="font-semibold text-slate-700 dark:text-slate-300">Magyarázat / buktatók:</span> ${q.explanation}</p>` : ''}
+
+                            ${chipsHtml}
+
+                            <div class="pt-3 border-t border-slate-200/80 dark:border-[#1f2937] flex flex-wrap items-center justify-between gap-2.5">
+                                <span class="text-xs font-medium text-slate-600 dark:text-slate-400">Kézi pontozás (felülbírálható):</span>
+                                <div class="inline-flex flex-wrap items-center gap-1.5">${overrideBtnsHtml}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                const sourceChip = q.sourceLabel
+                    ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-[#38bdf8]/10 text-[#0284c7] dark:text-[#38bdf8] border border-[#38bdf8]/20">${escapeHtml(q.sourceLabel)}</span>`
+                    : '';
+
+                html += `
+                    <article id="q-card-${num}" class="rounded-2xl bg-white dark:bg-[#111827] border ${cardBorder} p-5 sm:p-6 shadow-sm transition-colors">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="w-8 h-8 rounded-xl bg-[#00a896]/15 text-[#00897b] dark:text-[#38bdf8] border border-[#00a896]/30 dark:border-[#38bdf8]/30 font-mono font-bold text-sm flex items-center justify-center shrink-0">
+                                    ${String(num).padStart(2, '0')}
+                                </span>
+                                <span class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                    ${escapeHtml(q.topicBadge)}
+                                </span>
+                                ${sourceChip}
+                                <span class="text-xs font-mono text-slate-400 dark:text-slate-500">• ${q.points} pont</span>
+                            </div>
+                            ${statusBadge}
+                        </div>
+
+                        <div class="text-sm sm:text-base font-medium text-slate-900 dark:text-slate-100 leading-relaxed">
+                            ${q.questionHtml}
+                        </div>
+
+                        ${extraBox}
+
+                        <div class="mt-3.5">
+                            <label for="ans-${q.uid}" class="sr-only">${num}. feladat válasza</label>
+                            ${inputHtml}
+                        </div>
+
+                        ${reviewHtml}
+                    </article>
+                `;
+            });
+
+            container.innerHTML = html;
+
+            // Eseménykezelők: automatikus mentés + Tab -> 4 szóköz textarea mezőkben
+            container.querySelectorAll('[data-uid]').forEach(field => {
+                field.addEventListener('input', (e) => {
+                    const uid = e.target.dataset.uid;
+                    const activeCtx = getCurrentContext();
+                    activeCtx.progress.answers[uid] = e.target.value;
+                    saveState(true);
+                    updateProgressCountersOnly();
+                });
+
+                if (field.tagName === 'TEXTAREA') {
+                    field.addEventListener('keydown', (e) => {
+                        if (e.key === 'Tab') {
+                            e.preventDefault();
+                            const start = field.selectionStart;
+                            const end = field.selectionEnd;
+                            const val = field.value;
+                            field.value = val.substring(0, start) + '    ' + val.substring(end);
+                            field.selectionStart = field.selectionEnd = start + 4;
+
+                            const uid = field.dataset.uid;
+                            const activeCtx = getCurrentContext();
+                            activeCtx.progress.answers[uid] = field.value;
+                            saveState(true);
+                            updateProgressCountersOnly();
+                        }
+                    });
+                }
+            });
+        }
+
+        function updateProgressCountersOnly() {
+            const ctx = getCurrentContext();
+            if (ctx.questions.length === 0) return;
+            const stats = calculateStats(ctx.questions, ctx.progress);
+            document.getElementById('progressText').textContent = `${stats.answeredCount} / ${ctx.questions.length}`;
+            document.getElementById('progressBar').style.width = `${Math.round((stats.answeredCount / ctx.questions.length) * 100)}%`;
+        }
+
+        function renderAll() {
+            applyTheme();
+            updateMainNavUI();
+            renderSelectorArea();
+            renderActiveExam();
+        }
+
+        /**
+         * =====================================================================
+         * 9. FELHASZNÁLÓI MŰVELETEK
+         * =====================================================================
+         */
+        function switchSection(sectionId) {
+            appState.activeSection = sectionId;
+            saveState();
+            renderAll();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function selectExam(examId) {
+            if (!EXAMS[examId]) return;
+            if (EXAMS[examId].section === 'past') appState.activePastId = examId;
+            if (EXAMS[examId].section === 'pred') appState.activePredId = examId;
+            saveState();
+            renderAll();
+        }
+
+        function getFilteredTopicPool() {
+            const sel = appState.topicConfig.selectedTopics;
+            if (sel.includes('all') || sel.length === 0) return [...ALL_TOPIC_QUESTIONS];
+            return ALL_TOPIC_QUESTIONS.filter(q => sel.includes(q.topic));
+        }
+
+        function toggleTopicFilter(topicId) {
+            let sel = [...appState.topicConfig.selectedTopics];
+            if (topicId === 'all') {
+                sel = ['all'];
+            } else {
+                sel = sel.filter(x => x !== 'all');
+                if (sel.includes(topicId)) {
+                    sel = sel.filter(x => x !== topicId);
+                } else {
+                    sel.push(topicId);
+                }
+                if (sel.length === 0) sel = ['all'];
+            }
+            appState.topicConfig.selectedTopics = sel;
+            saveState();
+            renderSelectorArea();
+        }
+
+        function setTopicCount(val) {
+            appState.topicConfig.count = val;
+            saveState();
+            renderSelectorArea();
+        }
+
+        function toggleTopicShuffle(checked) {
+            appState.topicConfig.shuffle = Boolean(checked);
+            saveState();
+        }
+
+        function startTopicPractice() {
+            let pool = getFilteredTopicPool();
+            if (pool.length === 0) {
+                showToast('Nincs elérhető kérdés a kiválasztott témákban!', 'warning');
+                return;
+            }
+            if (appState.topicConfig.shuffle) {
+                for (let i = pool.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [pool[i], pool[j]] = [pool[j], pool[i]];
+                }
+            }
+            if (typeof appState.topicConfig.count === 'number') {
+                pool = pool.slice(0, appState.topicConfig.count);
+            }
+
+            appState.activeTopicQuestionUids = pool.map(q => q.uid);
+            appState.topicProgress = createEmptyExamProgress();
+            saveState(true);
+            renderAll();
+
+            const headerEl = document.getElementById('examHeaderArea');
+            if (headerEl) headerEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            showToast(`${pool.length} kérdéses gyakorló feladatsor elindítva!`, 'success');
+        }
+
+        function evaluateActiveExam() {
+            const ctx = getCurrentContext();
+            if (ctx.questions.length === 0) return;
+
+            ctx.questions.forEach(q => {
+                const rawAns = ctx.progress.answers[q.uid] || '';
+                const res = evaluateQuestion(q, rawAns);
+                ctx.progress.matchDetails[q.uid] = res;
+                ctx.progress.scores[q.uid] = res.autoScore;
+            });
+
+            ctx.progress.submitted = true;
+            saveState(true);
+            renderAll();
+
+            const topPanel = document.getElementById('resultPanelTop');
+            if (topPanel) topPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            const stats = calculateStats(ctx.questions, ctx.progress);
+            showToast(`Eredmény: ${stats.earnedPoints}/${stats.maxPoints} p (${stats.percent}%) – ${stats.grade.label}`, stats.percent >= 60 ? 'success' : 'warning');
+        }
+
+        function overrideScore(uid, newScore) {
+            const ctx = getCurrentContext();
+            ctx.progress.scores[uid] = Number(newScore);
+            saveState(true);
+            renderAll();
+        }
+
+        function scrollToQuestion(num) {
+            const el = document.getElementById(`q-card-${num}`);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        /**
+         * =====================================================================
+         * 10. MODAL & TOAST
+         * =====================================================================
+         */
+        function openResetModal() {
+            const ctx = getCurrentContext();
+            if (ctx.questions.length === 0) {
+                showToast('Nincs aktív teszt, amit nullázni lehetne.', 'info');
+                return;
+            }
+            document.getElementById('resetModalDesc').textContent =
+                `Biztosan törölni szeretnéd a(z) „${ctx.title}” összes beírt válaszát és értékelését? A többi teszt adatai érintetlenek maradnak.`;
+            const modal = document.getElementById('resetModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('resetModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmResetActiveExam() {
+            if (appState.activeSection === 'past') {
+                appState.examProgress[appState.activePastId] = createEmptyExamProgress();
+            } else if (appState.activeSection === 'pred') {
+                appState.examProgress[appState.activePredId] = createEmptyExamProgress();
+            } else {
+                appState.topicProgress = createEmptyExamProgress();
+            }
+            saveState(true);
+            closeResetModal();
+            renderAll();
+            showToast('Az aktuális teszt nullázva lett.', 'info');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        document.getElementById('resetModal').addEventListener('click', (e) => {
+            if (e.target.id === 'resetModal') closeResetModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeResetModal();
+        });
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            let cls = 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700';
+            if (type === 'success') cls = 'bg-emerald-600 text-white border-emerald-500';
+            else if (type === 'warning') cls = 'bg-amber-600 text-white border-amber-500';
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold border shadow-lg transition-all duration-300 opacity-0 translate-y-2 ${cls}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => toast.classList.remove('opacity-0', 'translate-y-2'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        /**
+         * =====================================================================
+         * 11. INDÍTÁS
+         * =====================================================================
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            updateTimerUI();
+            renderAll();
+        });
+    </script>
+</body>
+</html>

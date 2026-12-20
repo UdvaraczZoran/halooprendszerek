@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="hu" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bash Script &amp; find Vizsgagyakorló</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            examBg: '#0b1120',
+            examCard: '#111827',
+            examBorder: '#1e293b',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Egyedi görgetősáv sötét témához */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b1120;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    .code-inline {
+      font-family: 'JetBrains Mono', monospace;
+      background-color: rgba(6, 182, 212, 0.14);
+      color: #67e8f9;
+      padding: 0.1rem 0.4rem;
+      border-radius: 0.375rem;
+      font-size: 0.9em;
+      border: 1px solid rgba(6, 182, 212, 0.25);
+    }
+  </style>
+</head>
+<body class="bg-examBg text-slate-200 font-sans min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- ==================== FEJLÉC ==================== -->
+  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Cím és ikon -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-emerald-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400 font-mono font-bold text-lg shadow-lg shadow-cyan-950/50">
+            $_
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">Bash Script &amp; <span class="text-cyan-400 font-mono">find</span> Vizsgagyakorló</h1>
+            <p class="text-xs text-slate-400 hidden sm:block">20 vizsgaszintű feladat • Intelligens szintaxis-ellenőrzés</p>
+          </div>
+        </div>
+        <!-- Mobil akció gombok -->
+        <div class="flex lg:hidden items-center gap-2">
+          <button onclick="openCheatSheet()" class="px-3 py-2 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-medium transition">
+            Puskázó
+          </button>
+          <button onclick="openResetModal()" class="px-3 py-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs font-medium transition">
+            Törlés
+          </button>
+        </div>
+      </div>
+
+      <!-- Haladás és Statisztika -->
+      <div class="flex flex-wrap items-center gap-4 lg:gap-6">
+        <div class="flex-1 min-w-[180px] sm:w-56">
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="text-slate-400 font-medium">Haladás</span>
+            <span id="progressText" class="font-mono text-emerald-400 font-semibold">0 / 20 megoldva</span>
+          </div>
+          <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div id="progressBar" class="h-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4 text-xs border-l border-slate-800 pl-4">
+          <div>
+            <div class="text-slate-400">Pontszám</div>
+            <div id="scoreText" class="font-mono text-sm font-bold text-cyan-300">0 / 28 p</div>
+          </div>
+          <div>
+            <div class="text-slate-400">Arány</div>
+            <div id="ratioText" class="font-mono text-sm font-bold text-slate-200">0%</div>
+          </div>
+        </div>
+
+        <!-- Asztali akció gombok -->
+        <div class="hidden lg:flex items-center gap-2">
+          <button onclick="openCheatSheet()" class="px-3.5 py-2 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-semibold transition flex items-center gap-1.5">
+            <span>📘</span> Puskázó (Cheat Sheet)
+          </button>
+          <button onclick="openResetModal()" class="px-3.5 py-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs font-semibold transition">
+            Haladás törlése
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== KATEGÓRIA FÜLEK ==================== -->
+    <div class="border-t border-slate-800/80 bg-slate-900/60">
+      <div id="categoryTabs" class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <!-- JS tölti fel -->
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== FŐ TARTALOM ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- BAL OLDALSÁV: Feladatlista -->
+    <aside class="lg:col-span-4 xl:col-span-3 flex flex-col gap-3 order-2 lg:order-1">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Feladatok (<span id="filteredCount">20</span>)</h2>
+        <button onclick="pickRandomTask()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-cyan-300 font-medium transition flex items-center gap-1">
+          <span>🎲</span> Véletlen feladat
+        </button>
+      </div>
+      <div id="taskList" class="space-y-1.5 max-h-[68vh] overflow-y-auto pr-1">
+        <!-- JS tölti fel -->
+      </div>
+    </aside>
+
+    <!-- JOBB FŐ PANEL: Aktuális Feladat & Kódszerkesztő -->
+    <section class="lg:col-span-8 xl:col-span-9 flex flex-col gap-4 order-1 lg:order-2">
+      <div class="bg-examCard border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl shadow-black/30">
+        <!-- Feladat fejléc meta -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="taskNumberBadge" class="w-8 h-8 rounded-full bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 font-mono text-sm font-bold flex items-center justify-center">01</span>
+            <span id="taskCategoryBadge" class="px-2.5 py-1 rounded-md bg-slate-800 border border-slate-700 text-xs font-medium text-slate-300">Kategória</span>
+            <span id="taskDifficultyBadge" class="px-2.5 py-1 rounded-md text-xs font-semibold border">Könnyű</span>
+            <span id="taskPointsBadge" class="text-xs font-mono text-slate-400 ml-1">• 1 pont</span>
+          </div>
+          <div id="taskStatusBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full hidden"></div>
+        </div>
+
+        <!-- Feladat leírás -->
+        <div id="taskPrompt" class="text-base sm:text-lg text-slate-100 leading-relaxed mb-5 font-medium">
+          <!-- JS tölti fel -->
+        </div>
+
+        <!-- Kódszerkesztő -->
+        <div class="relative mb-4">
+          <div class="flex items-center justify-between bg-slate-900 border border-b-0 border-slate-700/80 rounded-t-xl px-4 py-2 text-xs text-slate-400 font-mono">
+            <span>megoldas.sh</span>
+            <span class="hidden sm:inline text-slate-500">Tab: 2 szóköz • Ctrl+Enter: Ellenőrzés</span>
+          </div>
+          <textarea
+            id="codeEditor"
+            rows="7"
+            spellcheck="false"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            class="w-full bg-[#090e1a] text-emerald-300 font-mono text-sm sm:text-base p-4 rounded-b-xl border border-slate-700/80 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/50 leading-relaxed resize-y"
+            placeholder="#!/bin/bash&#10;..."
+          ></textarea>
+        </div>
+
+        <!-- Akció gombok -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="checkSolution()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-emerald-600 hover:from-cyan-500 hover:to-emerald-500 text-white font-semibold text-sm shadow-lg shadow-cyan-950/50 transition active:scale-[0.98]">
+              ✓ Ellenőrzés
+            </button>
+            <button onclick="toggleHint()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-medium text-sm transition">
+              💡 Tipp
+            </button>
+            <button onclick="toggleSolution()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 font-medium text-sm transition">
+              👁 Mintamegoldás
+            </button>
+          </div>
+          <button onclick="nextTask()" class="px-4 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium text-sm transition">
+            Következő feladat →
+          </button>
+        </div>
+
+        <!-- Visszajelzés panel -->
+        <div id="feedbackBox" class="mt-5 hidden rounded-xl p-4 border text-sm"></div>
+
+        <!-- Tipp panel -->
+        <div id="hintBox" class="mt-4 hidden rounded-xl p-4 bg-amber-500/10 border border-amber-500/30 text-amber-200 text-sm"></div>
+
+        <!-- Mintamegoldás panel -->
+        <div id="solutionBox" class="mt-4 hidden rounded-xl p-4 bg-slate-900/90 border border-cyan-500/30 text-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-cyan-400">Ideális Mintamegoldás</span>
+            <button onclick="copySampleSolution()" id="copySolBtn" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              Másolás
+            </button>
+          </div>
+          <pre id="solutionCode" class="font-mono text-emerald-300 bg-slate-950 p-3 rounded-lg border border-slate-800 overflow-x-auto text-xs sm:text-sm"></pre>
+          <p id="solutionExplanation" class="mt-3 text-slate-300 leading-relaxed text-xs sm:text-sm"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== PUSKÁZÓ (CHEAT SHEET) MODAL ==================== -->
+  <div id="cheatSheetModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-800">
+        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+          <span>📘</span> Bash &amp; <span class="text-cyan-400 font-mono">find</span> Puskázó (Cheat Sheet)
+        </h3>
+        <button onclick="closeCheatSheet()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">✕</button>
+      </div>
+      <div class="p-6 overflow-y-auto space-y-6 text-sm">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4">
+            <h4 class="font-semibold text-cyan-400 mb-2">1. Alap <code class="font-mono">find</code> kapcsolók</h4>
+            <ul class="space-y-1.5 text-slate-300 font-mono text-xs">
+              <li><span class="text-emerald-400">-type f / d / l</span> → fájl / könyvtár / szimbolikus link</li>
+              <li><span class="text-emerald-400">-name "*.jpg"</span> → név szerinti szűrés (idézőjel!)</li>
+              <li><span class="text-emerald-400">-iname "*.pdf"</span> → kis-/nagybetű független</li>
+              <li><span class="text-emerald-400">-maxdepth 1</span> → csak az adott mappa (nem rekurzív)</li>
+              <li><span class="text-emerald-400">! -name "*.tmp"</span> → tagadás (NEM .tmp)</li>
+              <li><span class="text-emerald-400">\( -name "*.jpg" -o -name "*.png" \)</span> → VAGY</li>
+            </ul>
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4">
+            <h4 class="font-semibold text-cyan-400 mb-2">2. Méret, Idő, Jogosultság</h4>
+            <ul class="space-y-1.5 text-slate-300 font-mono text-xs">
+              <li><span class="text-emerald-400">-size +10M / -10k</span> → nagyobb / kisebb mint...</li>
+              <li><span class="text-emerald-400">-empty</span> → üres fájl vagy üres könyvtár</li>
+              <li><span class="text-emerald-400">-mtime -7 / +30</span> → elmúlt 7 nap / 30 napnál régebbi</li>
+              <li><span class="text-emerald-400">-user hallgato</span> → tulajdonos szűrése</li>
+              <li><span class="text-emerald-400">-executable</span> → futtatható fájlok</li>
+            </ul>
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4">
+            <h4 class="font-semibold text-cyan-400 mb-2">3. Műveletek &amp; Kimenet</h4>
+            <ul class="space-y-1.5 text-slate-300 font-mono text-xs">
+              <li><span class="text-emerald-400">| wc -l</span> → sorok (fájlok) száma</li>
+              <li><span class="text-emerald-400">-printf '.' | wc -c</span> → újsor-biztos számlálás</li>
+              <li><span class="text-emerald-400">-delete</span> → talált elemek törlése</li>
+              <li><span class="text-emerald-400">-ls</span> → részletes listázás</li>
+              <li><span class="text-emerald-400">-exec cp {} "$2" \;</span> → parancs futtatása minden fájlon</li>
+            </ul>
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4">
+            <h4 class="font-semibold text-cyan-400 mb-2">4. Bash feltételek, ciklus, szöveg</h4>
+            <ul class="space-y-1.5 text-slate-300 font-mono text-xs">
+              <li><span class="text-emerald-400">if [ ! -d "$1" ]; then ... fi</span> → nem könyvtár</li>
+              <li><span class="text-emerald-400">if [ $# -ne 2 ]; then exit 1; fi</span> → nem 2 paraméter</li>
+              <li><span class="text-emerald-400">if [ -z "$1" ]</span> → üres az 1. paraméter</li>
+              <li><span class="text-emerald-400">grep -ic "ERROR" "$1"</span> → sorok száma (kis/nagy független)</li>
+              <li><span class="text-emerald-400">cut -d: -f1 "$1" | sort</span> → 1. oszlop rendezve</li>
+              <li><span class="text-emerald-400">echo $(( $1 + $2 ))</span> → egész számok összeadása</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TÖRLÉS MEGERŐSÍTŐ MODAL ==================== -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <h3 class="text-lg font-bold text-white mb-2">Haladás törlése</h3>
+      <p class="text-sm text-slate-300 mb-5">Biztosan törölni szeretnéd az összes eddigi megoldásodat és pontszámodat? Ez a művelet nem vonható vissza.</p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium">Mégse</button>
+        <button onclick="confirmResetProgress()" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold">Igen, törlés</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ALKALMAZÁS LOGIKA ==================== -->
+  <script>
+    // ==================== KATEGÓRIÁK ====================
+    const CATEGORIES = [
+      { id: 'all', name: 'Összes (20)' },
+      { id: 'cat1', name: '1. Alap find & Név/Típus' },
+      { id: 'cat2', name: '2. Méret, Idő & Jogosultság' },
+      { id: 'cat3', name: '3. Műveletek (-exec, -delete)' },
+      { id: 'cat4', name: '4. Paraméterek & Hibakezelés' },
+      { id: 'cat5', name: '5. Egyéb Bash (grep, for, cut)' }
+    ];
+
+    // ==================== SEGÉDFÜGGVÉNYEK AZ ELLENŐRZŐHÖZ ====================
+    function normalizeCode(raw) {
+      // Komment sorok eltávolítása (kivéve shebang), felesleges szóközök tisztítása
+      const lines = raw.replace(/\r\n/g, '\n').split('\n');
+      const hasShebang = /^\s*#!\s*\/bin\/(ba)?sh/.test(lines[0] || '');
+      const bodyLines = lines
+        .filter((l, idx) => !(idx === 0 && /^\s*#!/.test(l)))
+        .map(l => l.replace(/^\s*#.*$/, '').trim())
+        .filter(l => l.length > 0);
+      const body = bodyLines.join('\n');
+      const flat = bodyLines.join(' ; ').replace(/\s+/g, ' ');
+      return { raw, hasShebang, body, flat };
+    }
+
+    function hasUnquotedWildcard(str, ext) {
+      // Pl. -name *.jpg idézőjel nélkül
+      const re = new RegExp(`-i?name\\s+\\*\\.${ext}(\\s|\\||$|;)`, 'i');
+      return re.test(str);
+    }
+
+    function hasQuotedPattern(str, flagRegex, patternRegex) {
+      const re = new RegExp(`${flagRegex}\\s+(["'])${patternRegex}\\1`);
+      return re.test(str);
+    }
+
+    // ==================== 20 FELADAT DEFINÍCIÓJA ====================
+    const TASKS = [
+      // ---------- 1. KATEGÓRIA: Alap find & Név/Típus ----------
+      {
+        id: 1,
+        category: 'cat1',
+        categoryName: 'Alap find & Név/Típus',
+        difficulty: 'Könnyű',
+        points: 1,
+        title: '.jpg közönséges fájlok száma',
+        prompt: 'Írj bash shell scriptet, amely kiírja a paraméterként kapott könyvtárban (<span class="code-inline">$1</span>) és alkönyvtáraiban található olyan közönséges fájlok számát, amelyek neve <span class="code-inline">.jpg</span>-re végződik!',
+        hint: 'Használd a find parancsot a "$1" könyvtáron, szűrj közönséges fájlokra (-type f) és névre (-name "*.jpg"), majd a kimenetet vezesd át a wc -l parancsnak!',
+        solution: '#!/bin/bash\nfind "$1" -type f -name "*.jpg" | wc -l',
+        explanation: 'A find alapból rekurzív. A -type f csak a közönséges fájlokat engedi át, a -name "*.jpg" a kiterjesztést szűri (idézőjelek kötelezők!), a | wc -l pedig megszámolja a sorokat.',
+        validate(code) {
+          const { hasShebang, body } = normalizeCode(code);
+          const errors = [];
+          const warnings = [];
+          if (!hasShebang) warnings.push('Hiányzik a #!/bin/bash sor az elejéről (vizsgán kötelező!).');
+          if (!/\bfind\b/.test(body)) errors.push('Használd a find parancsot a rekurzív kereséshez!');
+          if (!/\$1/.test(body)) errors.push('Add át az első paramétert ("$1") a find parancsnak!');
+          if (!/-type\s+f\b/.test(body)) errors.push('Hiányzik a -type f kapcsoló! A feladat kifejezetten közönséges fájlokat kért.');
+          if (hasUnquotedWildcard(body, 'jpg')) {
+            errors.push('Hiányzik az idézőjel a *.jpg körül! Idézőjel nélkül a shell előre kibontja a *-ot.');
+          } else if (!hasQuotedPattern(body, '-i?name', '\\*\\.jpg')) {
+            errors.push('Hiányzik a helyes névszűrés: -name "*.jpg".');
+          }
+          if (!/\|\s*wc\s+-l\b/.test(body) && !/-printf\s+["']\.["']\s*\|\s*wc\s+-c/.test(body)) {
+            errors.push('A fájlok számát kell kiírni! Használd a | wc -l csővezetéket.');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 2,
+        category: 'cat1',
+        categoryName: 'Alap find & Név/Típus',
+        difficulty: 'Könnyű',
+        points: 1,
+        title: 'Kis-/nagybetű független .pdf listázás',
+        prompt: 'Írj bash scriptet, amely kilistázza a <span class="code-inline">$1</span> könyvtárban és alkönyvtáraiban lévő összes <span class="code-inline">.pdf</span> közönséges fájlt, kis- és nagybetűtől függetlenül (pl. <span class="code-inline">.PDF</span> is)!',
+        hint: 'A -name helyett a kis- és nagybetűtől független -iname kapcsolót használd, és most NE számold meg őket (nem kell wc -l).',
+        solution: '#!/bin/bash\nfind "$1" -type f -iname "*.pdf"',
+        explanation: 'Az -iname kapcsoló (case-insensitive name) megtalálja a .pdf, .PDF, .Pdf fájlokat is. Mivel listázást kért a feladat, nincs szükség wc -l-re.',
+        validate(code) {
+          const { hasShebang, body } = normalizeCode(code);
+          const errors = [];
+          const warnings = [];
+          if (!hasShebang) warnings.push('Ne felejtsd el a #!/bin/bash sort az elejéről!');
+          if (!/\bfind\b/.test(body)) errors.push('Használd a find parancsot!');
+          if (!/\$1/.test(body)) errors.push('Használd a "$1" paramétert!');
+          if (!/-type\s+f\b/.test(body)) errors.push('Hiányzik a -type f (közönséges fájlok) szűrés!');
+          if (hasUnquotedWildcard(body, 'pdf')) {
+            errors.push('Tedd idézőjelek közé a *.pdf mintát ("*.pdf")!');
+          } else if (/-name\s+["']\*\.pdf["']/.test(body)) {
+            errors.push('A -name érzékeny a kis- és nagybetűkre! Használd helyette az -iname kapcsolót.');
+          } else if (!hasQuotedPattern(body, '-iname', '\\*\\.pdf')) {
+            errors.push('Használd az -iname "*.pdf" kapcsolót!');
+          }
+          if (/\|\s*wc\s+-l/.test(body)) errors.push('A feladat listázást kért, nem darabszámot – hagyd el a | wc -l részt!');
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 3,
+        category: 'cat1',
+        categoryName: 'Alap find & Név/Típus',
+        difficulty: 'Közepes',
+        points: 2,
+        title: '.jpg VAGY .png fájlok száma',
+        prompt: 'Írj bash scriptet, amely kiírja a <span class="code-inline">$1</span> könyvtárban és alkönyvtáraiban lévő <span class="code-inline">.jpg</span> VAGY <span class="code-inline">.png</span> kiterjesztésű közönséges fájlok számát!',
+        hint: 'A VAGY kapcsolathoz használd a -o operátort, de kötelező zárójelezni: \\( -name "*.jpg" -o -name "*.png" \\), különben a -type f csak az elsőre vonatkozna!',
+        solution: '#!/bin/bash\nfind "$1" -type f \\( -name "*.jpg" -o -name "*.png" \\) | wc -l',
+        explanation: 'A find-ban az ÉS (implicit) erősebb a VAGY (-o) műveletnél, ezért a két -name feltételt le kell védeni \\( ... \\) zárójelekkel, szóközökkel elválasztva.',
+        validate(code) {
+          const { hasShebang, body } = normalizeCode(code);
+          const errors = [];
+          const warnings = [];
+          if (!hasShebang) warnings.push('Hiányzik a #!/bin/bash sor!');
+          if (!/\bfind\b/.test(body) || !/\$1/.test(body)) errors.push('Használd a find "$1" parancsot!');
+          if (!/-type\s+f\b/.test(body)) errors.push('Hiányzik a -type f kapcsoló!');
+          if (!/["']\*\.jpg["']/.test(body) || !/["']\*\.png["']/.test(body)) {
+            errors.push('Szerepelnie kell mindkét mintának idézőjelben: "*.jpg" és "*.png".');
+          }
+          if (!/\s-o\s/.test(body)) errors.push('Használd a -o (VAGY) operátort a két kiterjesztés között!');
+          if (/\s-o\s/.test(body) && !(/\\\(\s*.*-o.*\\\)/.test(body) || /'\('\s*.*-o.*'\)'/.test(body))) {
+            errors.push('Precedencia hiba! A -o operátort le kell védeni zárójelekkel: \\( -name "*.jpg" -o -name "*.png" \\).');
+          }
+          if (!/\|\s*wc\s+-l\b/.test(body)) errors.push('A fájlok számát kell kiírni (| wc -l)!');
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 4,
+        category: 'cat1',
+        categoryName: 'Alap find & Név/Típus',
+        difficulty: 'Közepes',
+        points: 1,
+        title: 'Alkönyvtárak nélkül, NEM .tmp fájlok',
+        prompt: 'Listázd ki a <span class="code-inline">$1</span> könyvtárban (alkönyvtárak nélkül!) található közönséges fájlokat, amelyek neve NEM <span class="code-inline">.tmp</span>-re végződik!',
+        hint: 'Az alkönyvtárak kizárásához használd a -maxdepth 1 kapcsolót, a tagadáshoz pedig a ! -name "*.tmp" kifejezést.',
+        solution: '#!/bin/bash\nfind "$1" -maxdepth 1 -type f ! -name "*.tmp"',
+        explanation: 'A -maxdepth 1 megakadályozza a rekurziót (csak az adott mappában keres). A ! (vagy -not) tagadja az utána következő -name feltételt.',
+        validate(code) {
+          const { hasShebang, body } = normalizeCode(code);
+          const errors = [];
+          const warnings = [];
+          if (!hasShebang) warnings.push('Hiányzik a #!/bin/bash sor!');
+          if (!/\bfind\b/.test(body) || !/\$1/.test(body)) errors.push('Használd a find "$1" parancsot!');
+          if (!/-maxdepth\s+1\b/.test(body)) errors.push('Hiányzik a -maxdepth 1 kapcsoló (alkönyvtárak kizárása)!');
+          if (!/-type\s+f\b/.test(body)) errors.push('Hiányzik a -type f kapcsoló!');
+          if (hasUnquotedWildcard(body, 'tmp')) {
+            errors.push('Tedd idézőjelek közé a *.tmp mintát!');
+          } else if (!/(!|-not)\s+-i?name\s+["']\*\.tmp["']/.test(body)) {
+            errors.push('Hiányzik a tagadás: ! -name "*.tmp" (vagy -not -name "*.tmp").');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+
+      // ---------- 2. KATEGÓRIA: Méret, Idő & Jogosultság ----------
+      {
+        id: 5,
+        category: 'cat2',
+        categoryName: 'Méret, Idő & Jogosultság',
+        difficulty: 'Közepes',
+        points: 1,
+        title: '10 MB-nál nagyobb és 30 napnál régebbi fájlok',
+        prompt: 'Listázd ki a <span class="code-inline">$1</span> könyvtárban lévő közönséges fájlokat, amelyek <span class="code-inline">10 MB</span>-nál nagyobbak ÉS több mint <span class="code-inline">30</span> napja módosították őket utoljára!',
+        hint: 'A mérethez -size +10M, a 30 napnál régebbi módosításhoz -mtime +30 kell.',
+        solution: '#!/bin/bash\nfind "$1" -type f -size +10M -mtime +30',
+        explanation: 'A + előjel jelentése "nagyobb/több mint". A 10M jelentése 10 megabájt, a -mtime +30 pedig 30 napnál régebbi módosítást jelöl.',
+        validate(code) {
+          const { hasShebang, body } = normalizeCode(code);
+          const errors = [];
+          const warnings = [];
+          if (!hasShebang) warnings.push('Hiányzik a #!/bin/bash sor!');
+          if (!/\bfind\b/.test(body) || !/\$1/.test(body)) errors.push('Használd a find "$1" parancsot!');
+          if (!/-type\s+f\b/.test(body)) errors.push('Hiányzik a -type f kapcsoló!');
+          if (!/-size\s+\+10M\b/.test(body)) errors.push('Hiányzik vagy hibás a méret szűrés! Helyesen: -size +10M (nagy M betű!).');
+          if (!/-mtime\s+\+30\b/.test(body)) errors.push('Hiányzik vagy hibás az idő szűrés! 30 napnál régebbihez: -mtime +30.');
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 6,
+        category: 'cat2',
+        categoryName: 'Méret, Idő & Jogosultság',
+        difficulty: 'Közepes',
+        points: 1,
+        title: 'Elmúlt 7 napban módosított üres fájlok száma',
+        prompt: 'Írd ki a <span class="code-inline">$1</span> könyvtárban lévő, az elmúlt <span class="code-inline">7</span> napban módosított <span class="code-inline">üres</span> közönséges fájlok számát!',
+        hint: 'Az üres fájlokhoz használd a -empty (vagy -size 0) kapcsolót, az elmúlt 7 naphoz a -mtime -7 kapcsolót, a végére pedig | wc -l kell.',
+        solution: '#!/bin/bash\nfind "$1" -type f -empty -mtime -7 | wc -l',
+        explanation: 'A -mtime -7 jelentése: kevesebb mint 7 napja módosították. A -empty (vagy -size 0) az üres fájlokat szűri ki.',
+        validate(code) {
+          const { hasShebang, body } = normalizeCode(code);
+          const errors = [];
+          const warnings = [];
+          if (!hasShebang) warnings.push('Hiányzik a #!/bin/bash sor!');
+          if (!/\bfind\b/.test(body) || !/\$1/.test(body)) errors.push('Használd a find "$1" parancsot!');
+          if (!/-type\s+f\b/.test(body)) errors.push('Hiányzik a -type f kapcsoló!');
+          if (!/(-empty|-size\s+0[bcwkMG]?)\b/.test(body)) errors.push('Hiányzik az üres fájlok szűrése (-empty vagy -size 0)!');
+          if (!/-mtime\s+-7\b/.test(body)) errors.push('Az elmúlt 7 naphoz -mtime -7 szükséges (mínusz előjellel)!');
+          if (!/\|\s*wc\s+-l\b/.test(body)) errors.push('A fájlok számát kell kiírni (| wc -l)!');
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 7,
+        category: 'cat2',
+        categoryName: 'Méret, Idő & Jogosultság',
+        difficulty: 'Közepes',
+        points: 2,
+        title: 'Adott tulajdonos futtatható .sh fájljai',
+        prompt: 'Listázd ki a <span class="code-inline">$1</span> könyvtárban a <span class="code-inline">hallgato</span> felhasználó tulajdonában lévő, futtatható <span class="code-inline">.sh</span> közönséges fájlokat (kis- és nagybetűtől függetlenül)!',
+        hint: 'Használd a -user hallgato, -executable és -iname "*.sh" kapcsolókat.',
+        solution: '#!/bin/bash\nfind "$1" -type f -user hallgato -executable -iname "*.sh"',
+        explanation: 'A -user hallgato a tulajdonost, az -executable (vagy -perm /111) a futtatási jogot, az -iname "*.sh" pedig a kiterjesztést ellenőrzi.',
+        validate(code) {
+          const { hasShebang, body } = normalizeCode(code);
+          const errors = [];
+          const warnings = [];
+          if (!hasShebang) warnings.push('Hiányzik a #!/bin/bash sor!');
+          if (!/\bfind\b/.test(body) || !/\$1/.test(body)) errors.push('Használd a find "$1" parancsot!');
+          if (!/-type\s+f\b/.test(body)) errors.push('Hiányzik a -type f kapcsoló!');
+          if (!/-user\s+["']?hallgato["']?\b/.test(body)) errors.push('Hiányzik a tulajdonos szűrése: -user hallgato.');
+          if (!/(-executable|-perm\s+[\/+][0-7]*[1357])/.test(body)) errors.push('Hiányzik a futtathatóság szűrése: -executable.');
+          if (hasUnquotedWildcard(body, 'sh')) {
+            errors.push('Tedd idézőjelek közé a *.sh mintát!');
+          } else if (!hasQuotedPattern(body, '-iname', '\\*\\.sh')) {
+            errors.push('Használd az -iname "*.sh" kapcsolót (kis-/nagybetű független)!');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 8,
+        category: 'cat2',
+        categoryName: 'Méret, Idő & Jogosultság',
+        difficulty: 'Könnyű',
+        points: 1,
+        title: 'Üres könyvtárak száma',
+        prompt: 'Írd ki a <span class="code-inline">$1</span> könyvtárban és alkönyvtáraiban található <span class="code-inline">üres könyvtárak</span> (nem fájlok!) számát!',
+        hint: 'Könyvtárakra a -type d kapcsolóval szűrünk, az ürességre pedig a -empty kapcsolóval.',
+        solution: '#!/bin/bash\nfind "$1" -type d -empty | wc -l',
+        explanation: 'A -type d (directory) csak a könyvtárakat szűri, a -empty pedig megvizsgálja, hogy nincs-e bennük semmi.',
+        validate(code) {
+          const { hasShebang, body } = normalizeCode(code);
+          const errors = [];
+          const warnings = [];
+          if (!hasShebang) warnings.push('Hiányzik a #!/bin/bash sor!');
+          if (!/\bfind\b/.test(body) || !/\$1/.test(body)) errors.push('Használd a find "$1" parancsot!');
+          if (!/-type\s+d\b/.test(body)) errors.push('Könyvtárakat keresünk, ezért -type d szükséges!');
+          if (!/-empty\b/.test(body)) errors.push('Hiányzik a -empty kapcsoló!');
+          if (!/\|\s*wc\s+-l\b/.test(body)) errors.push('A darabszámot kell kiírni (| wc -l)!');
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+
+      // ---------- 3. KATEGÓRIA: Műveletek & Kimenet ----------
+      {
+        id: 9,
+        category: 'cat3',
+        categoryName: 'Műveletek (-exec, -delete)',
+        difficulty: 'Könnyű',
+        points: 1,
+        title: 'Üres közönséges fájlok törlése',
+        prompt: 'Írj bash scriptet, amely törli a <span class="code-inline">$1</span> könyvtárban és alkönyvtáraiban található összes <span class="code-inline">üres közönséges fájlt</span>!',
+        hint: 'A find parancs végére tedd oda a -delete kapcsolót (vagy -exec rm {} \\;).',
+        solution: '#!/bin/bash\nfind "$1" -type f -empty -delete',
+        explanation: 'A -delete a legegyszerűbb és legbiztonságosabb módja a talált fájlok törlésének a find-on belül. Mindig a feltételek után álljon!',
+        validate(code) {
+          const { hasShebang, body } = normalizeCode(code);
+          const errors = [];
+          const warnings = [];
+          if (!hasShebang) warnings.push('Hiányzik a #!/bin/bash sor!');
+          if (!/\bfind\b/.test(body) || !/\$1/.test(body)) errors.push('Használd a find "$1" parancsot!');
+          if (!/-type\s+f\b/.test(body)) errors.push('Hiányzik a -type f kapcsoló (csak közönséges fájlokat törölj)!');
+          if (!/(-empty|-size\s+0[bcwkMG]?)\b/.test(body)) errors.push('Hiányzik az üresség feltétele (-empty)!');
+          const hasDelete = /-delete\b/.test(body);
+          const hasExecRm = /-exec\s+rm\b.*\{\}.*(\\\;|'\;'|\+)/.test(body);
+          if (!hasDelete && !hasExecRm) {
+            if (/-exec\s+rm\b.*\{\}.*;/.test(body)) {
+              errors.push('A -exec végén lemaradt a visszaperjel a pontosvessző elől! Helyesen: \\;');
+            } else {
+              errors.push('Hiányzik a törlési művelet (-delete vagy -exec rm {} \\;)!');
+            }
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 10,
+        category: 'cat3',
+        categoryName: 'Műveletek (-exec, -delete)',
+        difficulty: 'Könnyű',
+        points: 1,
+        title: 'Szimbolikus linkek részletes listázása',
+        prompt: 'Írj bash scriptet, amely részletes formátumban (jogosultság, méret, dátum, stb.) kilistázza a <span class="code-inline">$1</span> könyvtárban lévő összes <span class="code-inline">szimbolikus linket</span>!',
+        hint: 'Szimbolikus linkekhez -type l, részletes listázáshoz pedig a -ls kapcsoló kell.',
+        solution: '#!/bin/bash\nfind "$1" -type l -ls',
+        explanation: 'A -type l (symbolic link) csak a linkeket találja meg, a -ls pedig az ls -dils parancshoz hasonló részletes kimenetet ad.',
+        validate(code) {
+          const { hasShebang, body } = normalizeCode(code);
+          const errors = [];
+          const warnings = [];
+          if (!hasShebang) warnings.push('Hiányzik a #!/bin/bash sor!');
+          if (!/\bfind\b/.test(body) || !/\$1/.test(body)) errors.push('Használd a find "$1" parancsot!');
+          if (!/-type\s+l\b/.test(body)) errors.push('Szimbolikus linkekhez -type l kapcsoló szükséges!');
+          if (!/-ls\b/.test(body) && !/-exec\s+ls\s+-[a-zA-Z]*l/.test(body)) {
+            errors.push('Hiányzik a részletes listázás (-ls)!');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 11,
+        category: 'cat3',
+        categoryName: 'Műveletek (-exec, -delete)',
+        difficulty: 'Nehéz',
+        points: 2,
+        title: '.jpg fájlok átmásolása a $2 célkönyvtárba',
+        prompt: 'Írj bash scriptet, amely a <span class="code-inline">$1</span> könyvtárban talált összes <span class="code-inline">.jpg</span> közönséges fájlt átmásolja a <span class="code-inline">$2</span> célkönyvtárba!',
+        hint: 'Használd a -exec cp {} "$2" \\; szerkezetet! Vigyázz, a pontosvessző elé kötelező a \\ jel!',
+        solution: '#!/bin/bash\nfind "$1" -type f -name "*.jpg" -exec cp {} "$2" \\;',
+        explanation: 'A -exec minden megtalált fájl helyére behelyettesíti a {}-t, majd lefuttatja a cp parancsot. A \\; jelzi a find-nak a -exec végét.',
+        validate(code) {
+          const { hasShebang, body } = normalizeCode(code);
+          const errors = [];
+          const warnings = [];
+          if (!hasShebang) warnings.push('Hiányzik a #!/bin/bash sor!');
+          if (!/\bfind\b/.test(body) || !/\$1/.test(body)) errors.push('Használd a find "$1" parancsot!');
+          if (!/-type\s+f\b/.test(body)) errors.push('Hiányzik a -type f kapcsoló!');
+          if (hasUnquotedWildcard(body, 'jpg')) {
+            errors.push('Tedd idézőjelek közé a *.jpg mintát!');
+          } else if (!hasQuotedPattern(body, '-i?name', '\\*\\.jpg')) {
+            errors.push('Hiányzik a -name "*.jpg" szűrés!');
+          }
+          if (!/-exec\s+cp\b/.test(body)) {
+            errors.push('Használd a -exec cp ... szerkezetet a másoláshoz!');
+          } else {
+            if (!/\{\}/.test(body)) errors.push('A -exec parancsból hiányzik a {} helyőrző!');
+            if (!/\$2/.test(body)) errors.push('Add meg a "$2" célkönyvtárat a cp parancsnak!');
+            if (!/(\\\;|';'|";")/.test(body)) {
+              errors.push('A -exec végén lemaradt a \\ a pontosvessző elől! Helyesen: \\;');
+            }
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 12,
+        category: 'cat3',
+        categoryName: 'Műveletek (-exec, -delete)',
+        difficulty: 'Nehéz',
+        points: 2,
+        title: 'Újsor-biztos fájlszámlálás',
+        prompt: 'Írd ki biztonságosan a <span class="code-inline">$1</span> könyvtárban lévő <span class="code-inline">.txt</span> közönséges fájlok számát akkor is, ha a fájlnevekben <span class="code-inline">újsor (\\n)</span> karakter szerepel!',
+        hint: 'A wc -l ilyenkor csal, mert több sort számol. Írass ki minden fájlnál pontosan egy pontot (-printf \'.\'), és számold meg a karaktereket (| wc -c)!',
+        solution: '#!/bin/bash\nfind "$1" -type f -name "*.txt" -printf \'.\' | wc -c',
+        explanation: 'A -printf \'.\' minden talált fájlhoz 1 db pontot ír ki újsor nélkül, így a wc -c (karakterszámlálás) pontosan a fájlok darabszámát adja vissza.',
+        validate(code) {
+          const { hasShebang, body } = normalizeCode(code);
+          const errors = [];
+          const warnings = [];
+          if (!hasShebang) warnings.push('Hiányzik a #!/bin/bash sor!');
+          if (!/\bfind\b/.test(body) || !/\$1/.test(body)) errors.push('Használd a find "$1" parancsot!');
+          if (!/-type\s+f\b/.test(body)) errors.push('Hiányzik a -type f kapcsoló!');
+          if (hasUnquotedWildcard(body, 'txt')) {
+            errors.push('Tedd idézőjelek közé a *.txt mintát!');
+          } else if (!hasQuotedPattern(body, '-i?name', '\\*\\.txt')) {
+            errors.push('Hiányzik a -name "*.txt" szűrés!');
+          }
+          if (!/-printf\s+["'].["']\s*\|\s*wc\s+-c\b/.test(body)) {
+            if (/\|\s*wc\s+-l/.test(body)) {
+              errors.push('A | wc -l nem újsor-biztos! Használd a -printf \'.\' | wc -c megoldást.');
+            } else {
+              errors.push('Használd a -printf \'.\' | wc -c megoldást az újsor-biztos számláláshoz!');
+            }
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+
+      // ---------- 4. KATEGÓRIA: Paraméterek & Hibakezelés ----------
+      {
+        id: 13,
+        category: 'cat4',
+        categoryName: 'Paraméterek & Hibakezelés',
+        difficulty: 'Könnyű',
+        points: 1,
+        title: 'Dinamikus kiterjesztés ($2)',
+        prompt: 'A script első paramétere a könyvtár (<span class="code-inline">$1</span>), a második a keresett kiterjesztés pont nélkül (<span class="code-inline">$2</span>, pl. <span class="code-inline">log</span>). Számold meg a megfelelő közönséges fájlokat!',
+        hint: 'A -name mintában használd dupla idézőjelek között a $2 változót: "*.$2" (egyes idézőjelben nem helyettesítődik be!).',
+        solution: '#!/bin/bash\nfind "$1" -type f -name "*.$2" | wc -l',
+        explanation: 'Dupla idézőjel ("*.$2") használata kötelező, mert egyszeres idézőjelben (\'*.$2\') a Bash nem helyettesíti be a $2 értékét.',
+        validate(code) {
+          const { hasShebang, body } = normalizeCode(code);
+          const errors = [];
+          const warnings = [];
+          if (!hasShebang) warnings.push('Hiányzik a #!/bin/bash sor!');
+          if (!/\bfind\b/.test(body) || !/\$1/.test(body)) errors.push('Használd a find "$1" parancsot!');
+          if (!/-type\s+f\b/.test(body)) errors.push('Hiányzik a -type f kapcsoló!');
+          if (/'\*\.(\$2|\$\{2\})'/.test(body)) {
+            errors.push('Egyszeres idézőjelben (\'*.$2\') nem helyettesítődik be a $2 változó! Használj dupla idézőjelet: "*.$2".');
+          } else if (!/-i?name\s+"\*\.(\$2|\$\{2\})"/.test(body)) {
+            errors.push('Használd a -name "*.$2" mintát dupla idézőjelek között!');
+          }
+          if (!/\|\s*wc\s+-l\b/.test(body)) errors.push('A fájlok számát kell kiírni (| wc -l)!');
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 14,
+        category: 'cat4',
+        categoryName: 'Paraméterek & Hibakezelés',
+        difficulty: 'Közepes',
+        points: 2,
+        title: 'Könyvtár létezésének ellenőrzése',
+        prompt: 'Ellenőrizd, hogy <span class="code-inline">$1</span> létező könyvtár-e! Ha nem (<span class="code-inline">! -d "$1"</span>), írj ki hibaüzenetet és lépj ki <span class="code-inline">1</span>-es hibakóddal, különben listázd ki a benne lévő <span class="code-inline">.txt</span> közönséges fájlokat!',
+        hint: 'if [ ! -d "$1" ]; then echo "Hiba"; exit 1; fi — majd utána jöhet a find "$1" -type f -name "*.txt".',
+        solution: '#!/bin/bash\nif [ ! -d "$1" ]; then\n  echo "Hiba: nem létező könyvtár!"\n  exit 1\nfi\nfind "$1" -type f -name "*.txt"',
+        explanation: 'A -d "$1" azt ellenőrzi, hogy létező könyvtár-e. A ! tagadja ezt. Hiba esetén az exit 1 azonnal leállítja a scriptet hibakóddal.',
+        validate(code) {
+          const { hasShebang, body } = normalizeCode(code);
+          const errors = [];
+          const warnings = [];
+          if (!hasShebang) warnings.push('Hiányzik a #!/bin/bash sor!');
+          if (!/\bif\b/.test(body) || !/\bfi\b/.test(body)) errors.push('Használj if ... fi elágazást az ellenőrzéshez!');
+          if (!/\[\s*!\s*-d\s+["']?\$1["']?\s*\]/.test(body) && !/\[\[\s*!\s*-d\s+["']?\$1["']?\s*\]\]/.test(body)) {
+            errors.push('Ellenőrizd a könyvtárat a [ ! -d "$1" ] feltétellel!');
+          }
+          if (!/\becho\b/.test(body)) errors.push('Írj ki egy hibaüzenetet echo-val!');
+          if (!/\bexit\s+1\b/.test(body)) errors.push('Hiba esetén lépj ki 1-es hibakóddal (exit 1)!');
+          if (!/\bfind\b/.test(body) || !/-type\s+f\b/.test(body) || !hasQuotedPattern(body, '-i?name', '\\*\\.txt')) {
+            errors.push('A feltétel után listázd ki a .txt közönséges fájlokat: find "$1" -type f -name "*.txt".');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 15,
+        category: 'cat4',
+        categoryName: 'Paraméterek & Hibakezelés',
+        difficulty: 'Nehéz',
+        points: 2,
+        title: 'Paraméterek számának ellenőrzése ($#)',
+        prompt: 'Ellenőrizd, hogy a script pontosan <span class="code-inline">2</span> paramétert kapott-e (<span class="code-inline">$# -ne 2</span>)! Ha nem, lépj ki <span class="code-inline">1</span>-es kóddal, különben másold át <span class="code-inline">$1</span>-ből a <span class="code-inline">*.$2</span> közönséges fájlokat az aktuális könyvtárba (<span class="code-inline">.</span>)!',
+        hint: 'if [ $# -ne 2 ]; then exit 1; fi — utána find "$1" -type f -name "*.$2" -exec cp {} . \\;',
+        solution: '#!/bin/bash\nif [ $# -ne 2 ]; then\n  echo "Használat: $0 <könyvtár> <kiterjesztés>"\n  exit 1\nfi\nfind "$1" -type f -name "*.$2" -exec cp {} . \\;',
+        explanation: 'A $# a kapott paraméterek számát tárolja. A -ne jelentése "nem egyenlő" (not equal). A célkönyvtár a cp parancsban a pont (.), ami az aktuális mappa.',
+        validate(code) {
+          const { hasShebang, body } = normalizeCode(code);
+          const errors = [];
+          const warnings = [];
+          if (!hasShebang) warnings.push('Hiányzik a #!/bin/bash sor!');
+          if (!/\bif\b/.test(body) || !/\bfi\b/.test(body)) errors.push('Használj if ... fi szerkezetet!');
+          if (!/(\[\s*["']?\$#["']?\s+-ne\s+2\s*\]|\[\[\s*["']?\$#["']?\s+-ne\s+2\s*\]\]|\(\(\s*\$#\s*!=\s*2\s*\)\))/.test(body)) {
+            errors.push('Ellenőrizd a paraméterszámot: [ $# -ne 2 ]!');
+          }
+          if (!/\bexit\s+1\b/.test(body)) errors.push('Hibás paraméterszámnál lépj ki exit 1-gyel!');
+          if (!/\bfind\b/.test(body) || !/-type\s+f\b/.test(body) || !/-i?name\s+"\*\.(\$2|\$\{2\})"/.test(body)) {
+            errors.push('Keresd meg a *.$2 közönséges fájlokat a "$1" mappában!');
+          }
+          if (!/-exec\s+cp\s+.*\{\}\s+["']?\.["']?\s*(\\\;|';')/.test(body)) {
+            errors.push('Másold át őket az aktuális mappába: -exec cp {} . \\;');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 16,
+        category: 'cat4',
+        categoryName: 'Paraméterek & Hibakezelés',
+        difficulty: 'Közepes',
+        points: 2,
+        title: 'Alapértelmezett könyvtár, ha nincs paraméter',
+        prompt: 'Írj bash scriptet: ha nem kapott paramétert (<span class="code-inline">-z "$1"</span> vagy <span class="code-inline">$# -eq 0</span>), az aktuális könyvtárban (<span class="code-inline">.</span>), különben <span class="code-inline">$1</span>-ben számolja meg a közönséges fájlokat!',
+        hint: 'Használhatsz if [ -z "$1" ]; then dir="."; else dir="$1"; fi szerkezetet, vagy a rövid Bash trükköt: dir="${1:-.}"!',
+        solution: '#!/bin/bash\nif [ -z "$1" ]; then\n  dir="."\nelse\n  dir="$1"\nfi\nfind "$dir" -type f | wc -l',
+        explanation: 'A -z "$1" igaz, ha az első paraméter üres. (Rövidebb profi megoldás: find "${1:-.}" -type f | wc -l).',
+        validate(code) {
+          const { hasShebang, body } = normalizeCode(code);
+          const errors = [];
+          const warnings = [];
+          if (!hasShebang) warnings.push('Hiányzik a #!/bin/bash sor!');
+          const hasShortForm = /\$\{1:-\.\}/.test(body);
+          const hasIfForm = /\bif\b/.test(body) && /(-z\s+["']?\$1["']?|["']?\$#["']?\s+-eq\s+0)/.test(body);
+          if (!hasShortForm && !hasIfForm) {
+            errors.push('Ellenőrizd, hogy üres-e a paraméter ([ -z "$1" ] vagy [ $# -eq 0 ]), vagy használd a "${1:-.}" kifejezést!');
+          }
+          if (!/\bfind\b/.test(body) || !/-type\s+f\b/.test(body)) {
+            errors.push('Számold meg a közönséges fájlokat a find ... -type f paranccsal!');
+          }
+          if (!/\|\s*wc\s+-l\b/.test(body)) errors.push('A fájlok számát kell kiírni (| wc -l)!');
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+
+      // ---------- 5. KATEGÓRIA: Egyéb vizsga Bash scriptek ----------
+      {
+        id: 17,
+        category: 'cat5',
+        categoryName: 'Egyéb Bash (grep, for, cut)',
+        difficulty: 'Könnyű',
+        points: 1,
+        title: 'ERROR sorok számlálása (grep)',
+        prompt: 'Írj bash scriptet, amely megszámolja, hány sor tartalmazza az <span class="code-inline">ERROR</span> szót (kis- és nagybetűtől függetlenül) a <span class="code-inline">$1</span> paraméterként kapott szövegfájlban!',
+        hint: 'Használd a grep -ic "ERROR" "$1" vagy a grep -i "ERROR" "$1" | wc -l parancsot!',
+        solution: '#!/bin/bash\ngrep -ic "ERROR" "$1"',
+        explanation: 'A grep -i kis-/nagybetű független, a -c (count) pedig közvetlenül a találati sorok számát írja ki.',
+        validate(code) {
+          const { hasShebang, body } = normalizeCode(code);
+          const errors = [];
+          const warnings = [];
+          if (!hasShebang) warnings.push('Hiányzik a #!/bin/bash sor!');
+          if (!/\bgrep\b/.test(body)) errors.push('Használd a grep parancsot!');
+          if (!/\$1/.test(body)) errors.push('Add meg a "$1" fájlt a grep-nek!');
+          if (!/error/i.test(body)) errors.push('Keresd az ERROR szót!');
+          const hasI = /grep\s+[^|\n]*-[a-zA-Z]*i/.test(body);
+          const hasC = /grep\s+[^|\n]*-[a-zA-Z]*c/.test(body);
+          const hasWc = /\|\s*wc\s+-l\b/.test(body);
+          if (!hasI) errors.push('Hiányzik a -i kapcsoló (kis- és nagybetű független keresés)!');
+          if (!hasC && !hasWc) errors.push('A sorok számát kell kiírni (-c kapcsolóval vagy | wc -l-lel)!');
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 18,
+        category: 'cat5',
+        categoryName: 'Egyéb Bash (grep, for, cut)',
+        difficulty: 'Közepes',
+        points: 1,
+        title: 'Első oszlop kivágása és rendezése (cut / awk)',
+        prompt: 'Írd ki a <span class="code-inline">$1</span> (pl. <span class="code-inline">/etc/passwd</span> formátumú) fájl első oszlopát (<span class="code-inline">:</span> elválasztóval) ábécé sorrendben!',
+        hint: 'Használd a cut -d: -f1 "$1" | sort parancsot (vagy awk -F: \'{print $1}\' "$1" | sort).',
+        solution: '#!/bin/bash\ncut -d: -f1 "$1" | sort',
+        explanation: 'A cut -d: beállítja a kettőspontot elválasztónak, a -f1 az első mezőt választja ki, a | sort pedig ábécé sorrendbe rendezi a sorokat.',
+        validate(code) {
+          const { hasShebang, body } = normalizeCode(code);
+          const errors = [];
+          const warnings = [];
+          if (!hasShebang) warnings.push('Hiányzik a #!/bin/bash sor!');
+          const hasCut = /\bcut\b/.test(body) && /-d\s*["']?:["']?/.test(body) && /-f\s*1\b/.test(body);
+          const hasAwk = /\bawk\b/.test(body) && /-F\s*["']?:["']?/.test(body) && /\$1/.test(body);
+          if (!hasCut && !hasAwk) {
+            errors.push('Használd a cut -d: -f1 "$1" (vagy awk -F: \'{print $1}\' "$1") parancsot!');
+          }
+          if (!/(\$1|\/etc\/passwd)/.test(body)) errors.push('Add meg a "$1" fájlt (vagy /etc/passwd-ot)!');
+          if (!/\|\s*sort\b/.test(body)) errors.push('Hiányzik az ábécé sorrendbe rendezés (| sort)!');
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 19,
+        category: 'cat5',
+        categoryName: 'Egyéb Bash (grep, for, cut)',
+        difficulty: 'Közepes',
+        points: 2,
+        title: 'Számok kiírása 1-től $1-ig (for ciklus)',
+        prompt: 'Írj bash scriptet, amely <span class="code-inline">for</span> ciklussal kiírja a számokat <span class="code-inline">1</span>-től a <span class="code-inline">$1</span> paraméterként kapott számig, soronként egyet!',
+        hint: 'Használhatod a for ((i=1; i<=$1; i++)); do echo $i; done vagy a for i in $(seq 1 "$1"); do echo $i; done szerkezetet.',
+        solution: '#!/bin/bash\nfor ((i=1; i<=$1; i++)); do\n  echo "$i"\ndone',
+        explanation: 'A C-stílusú for ((i=1; i<=$1; i++)) ciklus közvetlenül kezeli a $1 változót. Alternatívaként a $(seq 1 "$1") is tökéletes.',
+        validate(code) {
+          const { hasShebang, body } = normalizeCode(code);
+          const errors = [];
+          const warnings = [];
+          if (!hasShebang) warnings.push('Hiányzik a #!/bin/bash sor!');
+          if (!/\bfor\b/.test(body) || !/\bdo\b/.test(body) || !/\bdone\b/.test(body)) {
+            errors.push('Használj teljes for ... do ... done ciklust!');
+          }
+          const hasCFor = /for\s*\(\(\s*[a-zA-Z_]\w*\s*=\s*1\s*;\s*[a-zA-Z_]\w*\s*<=\s*["']?\$1["']?\s*;/.test(body);
+          const hasSeq = /\bseq\s+1\s+["']?\$1["']?/.test(body);
+          if (!hasCFor && !hasSeq) {
+            if (/\{1\.\.\$1\}/.test(body)) {
+              errors.push('A {1..$1} nem működik Bash-ben változóval! Használj seq 1 "$1" vagy for ((i=1; i<=$1; i++)) szerkezetet.');
+            } else {
+              errors.push('A ciklusnak 1-től $1-ig kell futnia (pl. for ((i=1; i<=$1; i++)) vagy $(seq 1 "$1"))!');
+            }
+          }
+          if (!/\becho\b/.test(body)) errors.push('Írd ki a ciklusváltozót echo-val!');
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      },
+      {
+        id: 20,
+        category: 'cat5',
+        categoryName: 'Egyéb Bash (grep, for, cut)',
+        difficulty: 'Könnyű',
+        points: 1,
+        title: 'Két szám összeadása',
+        prompt: 'Írj bash scriptet, amely két egész számot kap paraméterként (<span class="code-inline">$1</span> és <span class="code-inline">$2</span>), és kiírja az összegüket!',
+        hint: 'Bash-ben aritmetikai művelethez használd a $(( ... )) kifejezést: echo $(( $1 + $2 )).',
+        solution: '#!/bin/bash\necho $(( $1 + $2 ))',
+        explanation: 'A $(( ... )) a modern Bash aritmetikai kiértékelése. Elfogadott az expr $1 + $2 is, de a $(( )) gyorsabb és ajánlottabb.',
+        validate(code) {
+          const { hasShebang, body } = normalizeCode(code);
+          const errors = [];
+          const warnings = [];
+          if (!hasShebang) warnings.push('Hiányzik a #!/bin/bash sor!');
+          const hasArith = /\$\(\(\s*\$?1\s*\+\s*\$?2\s*\)\)/.test(body) || /\$\(\(\s*\$?2\s*\+\s*\$?1\s*\)\)/.test(body);
+          const hasExpr = /\bexpr\s+["']?\$1["']?\s*\+\s*["']?\$2["']?/.test(body);
+          if (!hasArith && !hasExpr) {
+            errors.push('Használd a $(( $1 + $2 )) aritmetikai kifejezést (vagy expr $1 + $2)!');
+          }
+          if (hasArith && !/\becho\b/.test(body) && !/\bprintf\b/.test(body)) {
+            errors.push('Írd is ki az eredményt echo-val: echo $(( $1 + $2 ))!');
+          }
+          return { ok: errors.length === 0, errors, warnings };
+        }
+      }
+    ];
+
+    // ==================== ÁLLAPOT ÉS LOCALSTORAGE ====================
+    const STORAGE_KEY = 'bash_exam_trainer_v1';
+    let state = {
+      currentCategory: 'all',
+      currentTaskId: 1,
+      answers: {},   // { [taskId]: string }
+      status: {}     // { [taskId]: 'solved' | 'attempted' }
+    };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) {
+        console.warn('Nem sikerült betölteni a mentett állapotot:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Nem sikerült menteni az állapotot:', e);
+      }
+    }
+
+    // ==================== MEGJELENÍTÉS (RENDER) ====================
+    function renderHeaderStats() {
+      const totalTasks = TASKS.length;
+      const solvedTasks = TASKS.filter(t => state.status[t.id] === 'solved');
+      const attemptedTasks = TASKS.filter(t => state.status[t.id] === 'solved' || state.status[t.id] === 'attempted');
+      const totalPoints = TASKS.reduce((sum, t) => sum + t.points, 0);
+      const earnedPoints = solvedTasks.reduce((sum, t) => sum + t.points, 0);
+
+      const pct = Math.round((solvedTasks.length / totalTasks) * 100);
+      document.getElementById('progressText').textContent = `${solvedTasks.length} / ${totalTasks} megoldva`;
+      document.getElementById('progressBar').style.width = `${pct}%`;
+      document.getElementById('scoreText').textContent = `${earnedPoints} / ${totalPoints} p`;
+
+      const ratio = attemptedTasks.length > 0 ? Math.round((solvedTasks.length / attemptedTasks.length) * 100) : 0;
+      document.getElementById('ratioText').textContent = `${ratio}% (${solvedTasks.length}/${attemptedTasks.length})`;
+    }
+
+    function renderCategoryTabs() {
+      const container = document.getElementById('categoryTabs');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const active = state.currentCategory === cat.id;
+        return `
+          <button
+            onclick="selectCategory('${cat.id}')"
+            class="whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-semibold transition border ${
+              active
+                ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50 shadow-sm'
+                : 'bg-slate-800/60 text-slate-400 border-slate-800 hover:text-slate-200 hover:bg-slate-800'
+            }"
+          >${cat.name}</button>
+        `;
+      }).join('');
+    }
+
+    function getFilteredTasks() {
+      if (state.currentCategory === 'all') return TASKS;
+      return TASKS.filter(t => t.category === state.currentCategory);
+    }
+
+    function renderTaskList() {
+      const filtered = getFilteredTasks();
+      document.getElementById('filteredCount').textContent = filtered.length;
+      const list = document.getElementById('taskList');
+
+      list.innerHTML = filtered.map(task => {
+        const isCurrent = task.id === state.currentTaskId;
+        const st = state.status[task.id];
+        let icon = '<span class="w-5 h-5 rounded-full border border-slate-700 text-slate-500 text-[10px] flex items-center justify-center font-mono">' + String(task.id).padStart(2, '0') + '</span>';
+        if (st === 'solved') {
+          icon = '<span class="w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-500/50 text-emerald-400 text-xs flex items-center justify-center">✓</span>';
+        } else if (st === 'attempted') {
+          icon = '<span class="w-5 h-5 rounded-full bg-rose-500/20 border border-rose-500/50 text-rose-400 text-xs flex items-center justify-center">✕</span>';
+        }
+
+        return `
+          <button
+            onclick="selectTask(${task.id})"
+            class="w-full text-left px-3 py-2.5 rounded-xl border transition flex items-center gap-2.5 ${
+              isCurrent
+                ? 'bg-cyan-500/15 border-cyan-500/50 text-white shadow-md'
+                : 'bg-slate-900/60 border-slate-800/80 text-slate-300 hover:bg-slate-800/80 hover:border-slate-700'
+            }"
+          >
+            <div class="shrink-0">${icon}</div>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-semibold truncate">${task.title}</div>
+              <div class="text-[11px] text-slate-400 truncate">${task.points} pont • ${task.difficulty}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderCurrentTask() {
+      const task = TASKS.find(t => t.id === state.currentTaskId) || TASKS[0];
+      state.currentTaskId = task.id;
+
+      document.getElementById('taskNumberBadge').textContent = String(task.id).padStart(2, '0');
+      document.getElementById('taskCategoryBadge').textContent = task.categoryName;
+      document.getElementById('taskPointsBadge').textContent = `• ${task.points} pont`;
+
+      const diffBadge = document.getElementById('taskDifficultyBadge');
+      diffBadge.textContent = task.difficulty;
+      diffBadge.className = 'px-2.5 py-1 rounded-md text-xs font-semibold border ' + (
+        task.difficulty === 'Könnyű' ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' :
+        task.difficulty === 'Közepes' ? 'bg-amber-500/10 text-amber-300 border-amber-500/30' :
+        'bg-rose-500/10 text-rose-300 border-rose-500/30'
+      );
+
+      const statusBadge = document.getElementById('taskStatusBadge');
+      const st = state.status[task.id];
+      if (st === 'solved') {
+        statusBadge.textContent = '✓ Megoldva';
+        statusBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40';
+      } else if (st === 'attempted') {
+        statusBadge.textContent = '✕ Javításra vár';
+        statusBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/40';
+      } else {
+        statusBadge.className = 'hidden';
+      }
+
+      document.getElementById('taskPrompt').innerHTML = task.prompt;
+
+      const editor = document.getElementById('codeEditor');
+      editor.value = state.answers[task.id] !== undefined ? state.answers[task.id] : '#!/bin/bash\n';
+
+      // Panelek elrejtése feladatváltáskor
+      document.getElementById('feedbackBox').classList.add('hidden');
+      document.getElementById('hintBox').classList.add('hidden');
+      document.getElementById('solutionBox').classList.add('hidden');
+
+      renderTaskList();
+      renderHeaderStats();
+    }
+
+    // ==================== INTERAKCIÓK ====================
+    function selectCategory(catId) {
+      state.currentCategory = catId;
+      const filtered = getFilteredTasks();
+      if (!filtered.some(t => t.id === state.currentTaskId) && filtered.length > 0) {
+        state.currentTaskId = filtered[0].id;
+      }
+      saveState();
+      renderCategoryTabs();
+      renderCurrentTask();
+    }
+
+    function selectTask(taskId) {
+      state.currentTaskId = taskId;
+      saveState();
+      renderCurrentTask();
+    }
+
+    function nextTask() {
+      const filtered = getFilteredTasks();
+      const idx = filtered.findIndex(t => t.id === state.currentTaskId);
+      const next = filtered[(idx + 1) % filtered.length];
+      if (next) selectTask(next.id);
+    }
+
+    function pickRandomTask() {
+      const filtered = getFilteredTasks();
+      const unsolved = filtered.filter(t => state.status[t.id] !== 'solved' && t.id !== state.currentTaskId);
+      const pool = unsolved.length > 0 ? unsolved : filtered;
+      const rand = pool[Math.floor(Math.random() * pool.length)];
+      if (rand) selectTask(rand.id);
+    }
+
+    function checkSolution() {
+      const task = TASKS.find(t => t.id === state.currentTaskId);
+      const code = document.getElementById('codeEditor').value;
+      state.answers[task.id] = code;
+
+      const result = task.validate(code);
+      const fb = document.getElementById('feedbackBox');
+      fb.classList.remove('hidden');
+
+      if (result.ok) {
+        state.status[task.id] = 'solved';
+        fb.className = 'mt-5 rounded-xl p-4 border text-sm bg-emerald-500/10 border-emerald-500/40 text-emerald-200';
+        let html = '<div class="font-bold text-emerald-300 text-base mb-1">🎉 Helyes megoldás!</div>';
+        html += '<p class="text-emerald-200/90">Szép munka, a script megfelel a vizsgakövetelményeknek.</p>';
+        if (result.warnings.length > 0) {
+          html += '<ul class="mt-2 list-disc list-inside text-amber-300 text-xs space-y-1">' +
+            result.warnings.map(w => `<li><strong>Megjegyzés:</strong> ${w}</li>`).join('') + '</ul>';
+        }
+        fb.innerHTML = html;
+      } else {
+        if (state.status[task.id] !== 'solved') {
+          state.status[task.id] = 'attempted';
+        }
+        fb.className = 'mt-5 rounded-xl p-4 border text-sm bg-rose-500/10 border-rose-500/40 text-rose-200';
+        let html = '<div class="font-bold text-rose-300 text-base mb-2">⚠️ Még nem tökéletes – nézd meg a hibákat:</div>';
+        html += '<ul class="list-disc list-inside space-y-1.5 text-rose-200">' +
+          result.errors.map(e => `<li>${e}</li>`).join('') + '</ul>';
+        if (result.warnings.length > 0) {
+          html += '<ul class="mt-2 list-disc list-inside text-amber-300 text-xs space-y-1">' +
+            result.warnings.map(w => `<li>${w}</li>`).join('') + '</ul>';
+        }
+        fb.innerHTML = html;
+      }
+
+      saveState();
+      renderTaskList();
+      renderHeaderStats();
+
+      // Státusz badge frissítése
+      const statusBadge = document.getElementById('taskStatusBadge');
+      if (state.status[task.id] === 'solved') {
+        statusBadge.textContent = '✓ Megoldva';
+        statusBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40';
+      } else {
+        statusBadge.textContent = '✕ Javításra vár';
+        statusBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/40';
+      }
+    }
+
+    function toggleHint() {
+      const task = TASKS.find(t => t.id === state.currentTaskId);
+      const box = document.getElementById('hintBox');
+      if (box.classList.contains('hidden')) {
+        box.innerHTML = `<strong class="text-amber-300">💡 Tipp:</strong> ${task.hint}`;
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function toggleSolution() {
+      const task = TASKS.find(t => t.id === state.currentTaskId);
+      const box = document.getElementById('solutionBox');
+      if (box.classList.contains('hidden')) {
+        document.getElementById('solutionCode').textContent = task.solution;
+        document.getElementById('solutionExplanation').textContent = task.explanation;
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function copySampleSolution() {
+      const text = document.getElementById('solutionCode').textContent;
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      const btn = document.getElementById('copySolBtn');
+      btn.textContent = 'Másolva ✓';
+      setTimeout(() => { btn.textContent = 'Másolás'; }, 1500);
+    }
+
+    // ==================== MODÁLOK ====================
+    function openCheatSheet() { document.getElementById('cheatSheetModal').classList.remove('hidden'); }
+    function closeCheatSheet() { document.getElementById('cheatSheetModal').classList.add('hidden'); }
+    function openResetModal() { document.getElementById('resetModal').classList.remove('hidden'); }
+    function closeResetModal() { document.getElementById('resetModal').classList.add('hidden'); }
+
+    function confirmResetProgress() {
+      state.answers = {};
+      state.status = {};
+      saveState();
+      closeResetModal();
+      renderCurrentTask();
+    }
+
+    // ==================== KÓDSZERKESZTŐ ESEMÉNYEK ====================
+    const editorEl = document.getElementById('codeEditor');
+    editorEl.addEventListener('input', () => {
+      state.answers[state.currentTaskId] = editorEl.value;
+      saveState();
+    });
+
+    editorEl.addEventListener('keydown', (e) => {
+      // Tab -> 2 szóköz beszúrása
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const start = editorEl.selectionStart;
+        const end = editorEl.selectionEnd;
+        editorEl.value = editorEl.value.substring(0, start) + '  ' + editorEl.value.substring(end);
+        editorEl.selectionStart = editorEl.selectionEnd = start + 2;
+        state.answers[state.currentTaskId] = editorEl.value;
+        saveState();
+      }
+      // Ctrl+Enter -> Ellenőrzés
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        checkSolution();
+      }
+    });
+
+    // ==================== INICIALIZÁLÁS ====================
+    loadState();
+    renderCategoryTabs();
+    renderCurrentTask();
+  </script>
+</body>
+</html>

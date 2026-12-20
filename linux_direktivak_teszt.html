@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Linux Direktívák &amp; DNS Rekordok – 36 pontos Vizsgateszt</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #0f172a;
+      --code-bg: #060a14;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --cyan-bg: rgba(56, 189, 248, 0.13);
+      --cyan-border: rgba(56, 189, 248, 0.38);
+      --green: #34d399;
+      --green-bg: rgba(52, 211, 153, 0.13);
+      --green-border: rgba(52, 211, 153, 0.42);
+      --red: #fb7185;
+      --red-bg: rgba(251, 113, 133, 0.13);
+      --red-border: rgba(251, 113, 133, 0.42);
+      --amber: #fbbf24;
+      --amber-bg: rgba(251, 191, 36, 0.13);
+      --amber-border: rgba(251, 191, 36, 0.38);
+      --purple: #c084fc;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      line-height: 1.55;
+      padding-bottom: 48px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(11, 17, 32, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    .header-top {
+      padding: 12px 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(52, 211, 153, 0.22));
+      border: 1px solid var(--cyan-border);
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 { font-size: 17px; color: #fff; font-weight: 800; }
+    .brand p { font-size: 12px; color: var(--muted); }
+
+    .stats-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .stat-pill.ok { color: var(--green); border-color: var(--green-border); background: var(--green-bg); }
+    .stat-pill.bad { color: var(--red); border-color: var(--red-border); background: var(--red-bg); }
+    .stat-pill.tot { color: var(--cyan); }
+
+    .mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    button {
+      font-family: var(--font-sans);
+      cursor: pointer;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      transition: all 0.14s ease;
+    }
+    button:hover { background: #1e293b; border-color: #475569; }
+    button:active { transform: scale(0.98); }
+
+    button.active {
+      background: var(--cyan-bg);
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    button.primary {
+      background: linear-gradient(90deg, #0284c7, #059669);
+      border-color: transparent;
+      color: #fff;
+    }
+    button.primary:hover { filter: brightness(1.1); }
+
+    button.ok-btn {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--green);
+    }
+    button.ok-btn:hover { background: rgba(52, 211, 153, 0.24); }
+
+    button.bad-btn {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+      color: var(--red);
+    }
+    button.bad-btn:hover { background: rgba(251, 113, 133, 0.24); }
+
+    button.amber-btn {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      color: var(--amber);
+    }
+    button.amber-btn.active {
+      background: rgba(251, 191, 36, 0.28);
+      border-color: var(--amber);
+      color: #fef3c7;
+    }
+
+    .filters-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 18px 0 14px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      transition: width 0.25s ease;
+    }
+
+    /* Main Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--cyan);
+    }
+    .badge.file {
+      color: var(--amber);
+      border-color: var(--amber-border);
+      background: var(--amber-bg);
+    }
+    .badge.cat-Postfix { color: #34d399; border-color: rgba(52,211,153,0.4); background: rgba(52,211,153,0.1); }
+    .badge.cat-Apache2 { color: #fb923c; border-color: rgba(251,146,60,0.4); background: rgba(251,146,60,0.1); }
+    .badge.cat-ProFTPD { color: #c084fc; border-color: rgba(192,132,252,0.4); background: rgba(192,132,252,0.1); }
+    .badge.cat-SSH     { color: #38bdf8; border-color: rgba(56,189,248,0.4); background: rgba(56,189,248,0.1); }
+    .badge.cat-DNS     { color: #facc15; border-color: rgba(250,204,21,0.4); background: rgba(250,204,21,0.1); }
+
+    .prompt-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .prompt-code {
+      background: var(--code-bg);
+      border: 1px solid var(--cyan-border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 600;
+      color: #67e8f9;
+      margin-bottom: 18px;
+      overflow-x: auto;
+      word-break: break-word;
+    }
+
+    .prompt-text {
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 16px 18px;
+      font-size: 16px;
+      font-weight: 600;
+      color: #f8fafc;
+      margin-bottom: 18px;
+    }
+
+    /* MCQ Options */
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .opt-btn {
+      text-align: left;
+      padding: 13px 16px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 500;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      line-height: 1.45;
+    }
+    .opt-btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .opt-btn:disabled { cursor: default; }
+    .opt-btn.correct {
+      background: var(--green-bg);
+      border-color: var(--green);
+      color: #d1fae5;
+    }
+    .opt-btn.wrong {
+      background: var(--red-bg);
+      border-color: var(--red);
+      color: #ffe4e6;
+    }
+    .opt-key {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 12px;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--code-bg);
+      border: 1px solid var(--border-strong);
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .opt-code {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: #a5f3fc;
+    }
+
+    /* Input mode */
+    .type-input {
+      width: 100%;
+      background: var(--code-bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 14px 16px;
+      color: var(--green);
+      font-family: var(--font-mono);
+      font-size: 15px;
+      outline: none;
+      margin-bottom: 12px;
+    }
+    .type-input:focus { border-color: var(--cyan); }
+
+    .feedback {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+    }
+    .feedback.ok { background: var(--green-bg); border-color: var(--green-border); color: #d1fae5; }
+    .feedback.bad { background: var(--red-bg); border-color: var(--red-border); color: #ffe4e6; }
+    .feedback.info { background: var(--surface-2); border-color: var(--cyan-border); color: var(--text); }
+
+    .official-ans {
+      margin-top: 8px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      color: var(--green);
+      word-break: break-word;
+    }
+
+    .nav-footer {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Flashcard */
+    .flashcard {
+      min-height: 220px;
+      background: var(--surface-2);
+      border: 1px solid var(--cyan-border);
+      border-radius: 14px;
+      padding: 26px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .flashcard:hover { background: #131f38; }
+    .flashcard-hint {
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Reference Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--code-bg);
+      color: var(--muted);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    tr:last-child td { border-bottom: none; }
+    td.mono {
+      font-family: var(--font-mono);
+      color: #67e8f9;
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+    td.file-col {
+      font-family: var(--font-mono);
+      color: var(--amber);
+      font-size: 12px;
+    }
+
+    .jump-dots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 16px;
+    }
+    .dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .dot.ok { background: var(--green-bg); border-color: var(--green-border); color: var(--green); }
+    .dot.bad { background: var(--red-bg); border-color: var(--red-border); color: var(--red); }
+    .dot.cur { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan); color: #fff; }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 640px) {
+      .prompt-code { font-size: 14.5px; }
+      td.mono { white-space: normal; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="container">
+      <div class="header-top">
+        <div class="brand">
+          <div class="logo">36</div>
+          <div>
+            <h1>Linux Direktívák &amp; DNS Rekordok Teszt</h1>
+            <p>Postfix (7) · Apache2 (11) · ProFTPD (7) · SSH (5) · DNS/BIND (6)</p>
+          </div>
+        </div>
+        <div class="stats-bar">
+          <span class="stat-pill ok" id="statOk">✓ 0</span>
+          <span class="stat-pill bad" id="statBad">✕ 0</span>
+          <span class="stat-pill tot" id="statTot">0 / 36</span>
+          <button onclick="resetProgress()" class="bad-btn" title="Haladás törlése">↺ Nullázás</button>
+        </div>
+      </div>
+
+      <div class="mode-bar">
+        <div class="btn-group">
+          <button id="mode-mcq" onclick="setMode('mcq')">⚡ Kvíz (4 válasz)</button>
+          <button id="mode-type" onclick="setMode('type')">✍️ Beírós teszt</button>
+          <button id="mode-card" onclick="setMode('card')">🃏 Tanulókártya</button>
+          <button id="mode-table" onclick="setMode('table')">📋 Összes (36) táblázat</button>
+        </div>
+        <div class="btn-group">
+          <button id="dirBtn" onclick="toggleDirection()" title="Kérdés irányának megfordítása">
+            ⇄ Irány: Direktíva → Jelentés
+          </button>
+          <button onclick="shufflePool()">🔀 Keverés</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="filters-row">
+      <div class="btn-group" id="catFilters"></div>
+      <button id="weakFilterBtn" onclick="toggleWeakOnly()" class="amber-btn">🎯 Csak hibázott / új</button>
+    </div>
+
+    <div class="progress-track">
+      <div id="progressFill" class="progress-fill"></div>
+    </div>
+
+    <!-- Interaktív teszt nézet -->
+    <div id="interactiveView">
+      <div id="cardMount"></div>
+      <div id="jumpDots" class="jump-dots"></div>
+    </div>
+
+    <!-- Táblázat nézet -->
+    <div id="tableView" class="hidden"></div>
+  </main>
+
+  <script>
+    const ITEMS = [{"id": 1, "cat": "Postfix", "file": "/etc/postfix/main.cf", "code": "mydestination = mailbox.kutya.hu", "meaning": "A <felhasználónév>@mailbox.kutya.hu címekre érkező leveleket fogadja (helyi kézbesítésre).", "modeType": "directive", "keywords": ["mydestination", "mailbox.kutya.hu"]}, {"id": 2, "cat": "Postfix", "file": "/etc/postfix/main.cf", "code": "mynetworks = 192.168.0.0/24", "meaning": "A 192.168.0.0/24 hálózatba tartozó IP-című kliensektől vesz át levelet kézbesítésre (relay).", "modeType": "directive", "keywords": ["mynetworks", "192.168.0.0/24"]}, {"id": 3, "cat": "Postfix", "file": "/etc/postfix/main.cf", "code": "relayhost = rs1.sze.hu", "meaning": "Minden kimenő levelet az rs1.sze.hu központi SMTP szerveren keresztül továbbít.", "modeType": "directive", "keywords": ["relayhost", "rs1.sze.hu"]}, {"id": 4, "cat": "Postfix", "file": "/etc/postfix/main.cf", "code": "home_mailbox = Mail", "meaning": "mailbox formátum (nincs / a végén): az összes levél egyetlen fájlba kerül.", "modeType": "directive", "keywords": ["home_mailbox", "mail"]}, {"id": 5, "cat": "Postfix", "file": "/etc/postfix/main.cf", "code": "home_mailbox = Maildir/", "meaning": "Maildir formátum (van / a végén): könyvtár, minden levél külön fájlba kerül.", "modeType": "directive", "keywords": ["home_mailbox", "maildir/"]}, {"id": 6, "cat": "Postfix", "file": "/etc/postfix/main.cf", "code": "disable_vrfy_command = yes", "meaning": "Letiltja az SMTP VRFY parancsot, így kívülállók nem tudják lekérdezni, létezik-e egy felhasználó.", "modeType": "directive", "keywords": ["disable_vrfy_command", "yes"]}, {"id": 7, "cat": "Postfix", "file": "/etc/postfix/main.cf", "code": "smtpd_helo_required = yes", "meaning": "Megköveteli a HELO/EHLO beköszönést levélküldés előtt (különben 503-as hibával elutasít).", "modeType": "directive", "keywords": ["smtpd_helo_required", "yes"]}, {"id": 8, "cat": "Apache2", "file": "sites-available/*.conf", "code": "<VirtualHost *:80> ... <\/VirtualHost>", "meaning": "Fő vagy virtuális webszerver blokkja.", "modeType": "directive", "keywords": ["virtualhost", "*:80"]}, {"id": 9, "cat": "Apache2", "file": "VirtualHost-on belül", "code": "ServerName www.oldal.hu", "meaning": "A virtuális webszerver szimbolikus neve (kötelező!).", "modeType": "directive", "keywords": ["servername", "www.oldal.hu"]}, {"id": 10, "cat": "Apache2", "file": "VirtualHost-on belül", "code": "DocumentRoot \"/var/www/oldal\"", "meaning": "Melyik könyvtárban vannak a weboldal fájljai.", "modeType": "directive", "keywords": ["documentroot", "/var/www/oldal"]}, {"id": 11, "cat": "Apache2", "file": "VirtualHost-on belül", "code": "ServerAdmin wg@kutya.hu", "meaning": "Webgazda e-mail címe — csak ServerSignature Email mellett jelenik meg a generált oldalakon!", "modeType": "directive", "keywords": ["serveradmin", "wg@kutya.hu"]}, {"id": 12, "cat": "Apache2", "file": "<Directory ...>", "code": "Options Indexes", "meaning": "Ha nincs index.html, könyvtárlistát generál.", "modeType": "directive", "keywords": ["options", "indexes"]}, {"id": 13, "cat": "Apache2", "file": "conf-available/security.conf", "code": "ServerTokens Prod | Full", "meaning": "Mennyi infót adjon a HTTP válasz fejlécében (Prod = legkevesebb, Full = legtöbb).", "modeType": "directive", "keywords": ["servertokens"]}, {"id": 14, "cat": "Apache2", "file": "conf-available/security.conf", "code": "ServerSignature Off | On | Email", "meaning": "Mi kerüljön a szerver által generált oldalakra (hibaoldalak, könyvtárlisták).", "modeType": "directive", "keywords": ["serversignature"]}, {"id": 15, "cat": "Apache2", "file": "apache2.conf", "code": "KeepAlive On | Off", "meaning": "On: egy TCP kapcsolaton belül több HTTP kérést is kiszolgál.", "modeType": "directive", "keywords": ["keepalive"]}, {"id": 16, "cat": "Apache2", "file": "apache2.conf", "code": "HostnameLookups Off | On", "meaning": "On: hosztnevet is naplóz (reverse DNS kell hozzá → lassít/terhel).", "modeType": "directive", "keywords": ["hostnamelookups"]}, {"id": 17, "cat": "Apache2", "file": "mods-enabled/mpm_event.conf", "code": "MaxRequestWorkers 150", "meaning": "Egyszerre futó HTTP kérések maximális száma.", "modeType": "directive", "keywords": ["maxrequestworkers"]}, {"id": 18, "cat": "Apache2", "file": "ports.conf", "code": "Listen 80 / Listen 443", "meaning": "Melyik portokon figyeljen a szerver.", "modeType": "directive", "keywords": ["listen", "80"]}, {"id": 19, "cat": "ProFTPD", "file": "/etc/proftpd/proftpd.conf", "code": "RequireValidShell On", "meaning": "Csak érvényes shell-lel rendelkező felhasználók léphetnek be (pl. /bin/false tiltva).", "modeType": "directive", "keywords": ["requirevalidshell", "on"]}, {"id": 20, "cat": "ProFTPD", "file": "/etc/proftpd/proftpd.conf", "code": "DefaultRoot ~", "meaning": "Bezárja a felhasználót a saját home könyvtárába (nem tud feljebb lépni; nélküle a /-be jutna).", "modeType": "directive", "keywords": ["defaultroot", "~"]}, {"id": 21, "cat": "ProFTPD", "file": "/etc/proftpd/proftpd.conf", "code": "DelayEngine on", "meaning": "Véletlenszerű késleltetést ad a belépési válaszidőhöz, így a támadó nem tudja kideríteni a létező felhasználóneveket (remote user enumeration).", "modeType": "directive", "keywords": ["delayengine", "on"]}, {"id": 22, "cat": "ProFTPD", "file": "/etc/proftpd/proftpd.conf", "code": "DisplayChdir .message true", "meaning": "Amikor a felhasználó először lép be egy könyvtárba, kiírja az ottani .message fájl tartalmát (true nélkül minden belépéskor).", "modeType": "directive", "keywords": ["displaychdir", ".message", "true"]}, {"id": 23, "cat": "ProFTPD", "file": "/etc/proftpd/proftpd.conf", "code": "UserAlias anonymous ftp", "meaning": "Az anonymous bejelentkezést az ftp rendszerfelhasználóhoz rendeli.", "modeType": "directive", "keywords": ["useralias", "anonymous", "ftp"]}, {"id": 24, "cat": "ProFTPD", "file": "/etc/proftpd/proftpd.conf", "code": "ServerType standalone", "meaning": "Önálló háttérfolyamatként fut (nem inetd alól); MaxInstances csak így működik.", "modeType": "directive", "keywords": ["servertype", "standalone"]}, {"id": 25, "cat": "ProFTPD", "file": "/etc/proftpd/proftpd.conf", "code": "TransferLog /var/log/xferlog", "meaning": "Ide naplózza, ki mit töltött fel/le (SystemLog a program futását naplózza).", "modeType": "directive", "keywords": ["transferlog", "/var/log/xferlog"]}, {"id": 26, "cat": "SSH", "file": "/etc/ssh/sshd_config", "code": "UsePAM yes", "meaning": "Használható a jelszó alapú azonosítás (no esetén csak kulcs alapú belépés van).", "modeType": "directive", "keywords": ["usepam", "yes"]}, {"id": 27, "cat": "SSH", "file": "/etc/ssh/sshd_config", "code": "PermitRootLogin no", "meaning": "Letiltja a közvetlen root belépést SSH-n.", "modeType": "directive", "keywords": ["permitrootlogin", "no"]}, {"id": 28, "cat": "SSH", "file": "/etc/ssh/sshd_config", "code": "PubkeyAuthentication yes", "meaning": "Engedélyezi a nyilvános kulcsú azonosítást.", "modeType": "directive", "keywords": ["pubkeyauthentication", "yes"]}, {"id": 29, "cat": "SSH", "file": "/etc/ssh/sshd_config", "code": "PermitEmptyPasswords no", "meaning": "Tiltja az üres jelszóval való belépést.", "modeType": "directive", "keywords": ["permitemptypasswords", "no"]}, {"id": 30, "cat": "SSH", "file": "/etc/ssh/sshd_config", "code": "X11Forwarding yes", "meaning": "Távoli grafikus programok megjelenítése a helyi X szerveren.", "modeType": "directive", "keywords": ["x11forwarding", "yes"]}, {"id": 31, "cat": "DNS / BIND", "file": "Zónafájl", "code": "gep IN A 198.51.100.10", "meaning": "IPv4 cím (A rekord) megadása a zónafájlban.", "modeType": "dns", "keywords": ["in a", "198.51.100.10"]}, {"id": 32, "cat": "DNS / BIND", "file": "Zónafájl", "code": "gep IN AAAA 2001:db8::99", "meaning": "IPv6 cím (AAAA rekord) megadása a zónafájlban.", "modeType": "dns", "keywords": ["in aaaa", "2001:db8::99"]}, {"id": 33, "cat": "DNS / BIND", "file": "Zónafájl", "code": "www CNAME web.hosting.hu.", "meaning": "Weboldal másik szerveren (CNAME rekord, lezáró ponttal a végén!).", "modeType": "dns", "keywords": ["cname", "web.hosting.hu."]}, {"id": 34, "cat": "DNS / BIND", "file": "Zónafájl", "code": "@ IN MX 10 mail.masik.hu.", "meaning": "Levelező szerver (MX rekord, kisebb szám = elsőbbség, lezáró ponttal!).", "modeType": "dns", "keywords": ["mx", "10", "mail.masik.hu."]}, {"id": 35, "cat": "DNS / BIND", "file": "Zónafájl", "code": "NS ns1.pelda.hu. és NS ns2.slave.hu.", "meaning": "Névszerverek megadása (NS: Master + Slave).", "modeType": "dns", "keywords": ["ns", "ns1.pelda.hu."]}, {"id": 36, "cat": "DNS / BIND", "file": "Reverse zónafájl (in-addr.arpa)", "code": "161 PTR tuzfal.tilb.sze.hu.", "meaning": "Visszafelé feloldás (PTR rekord, reverse zónafájlban).", "modeType": "dns", "keywords": ["ptr", "tuzfal.tilb.sze.hu."]}];
+    const CATS = ["Összes", "Postfix", "Apache2", "ProFTPD", "SSH", "DNS / BIND"];
+    const STORAGE_KEY = "linux_direktivak_36_v1";
+
+    let state = {
+      mode: "mcq",          // 'mcq' | 'type' | 'card' | 'table'
+      direction: "code2meaning", // 'code2meaning' | 'meaning2code'
+      category: "Összes",
+      weakOnly: false,
+      order: ITEMS.map(x => x.id),
+      idx: 0,
+      status: {},           // { [id]: 'ok' | 'bad' }
+      answeredCurrent: null // transient per-question state
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          state.mode = p.mode || "mcq";
+          state.direction = p.direction || "code2meaning";
+          state.category = p.category || "Összes";
+          state.weakOnly = !!p.weakOnly;
+          state.status = p.status || {};
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          mode: state.mode,
+          direction: state.direction,
+          category: state.category,
+          weakOnly: state.weakOnly,
+          status: state.status
+        }));
+      } catch (e) {}
+    }
+
+    function esc(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function norm(s) {
+      return String(s || "")
+        .toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function catClass(cat) {
+      return cat === "DNS / BIND" ? "cat-DNS" : "cat-" + cat;
+    }
+
+    function getPool() {
+      const byId = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+      return state.order
+        .map(id => byId[id])
+        .filter(item => {
+          if (!item) return false;
+          if (state.category !== "Összes" && item.cat !== state.category) return false;
+          if (state.weakOnly && state.status[item.id] === "ok") return false;
+          return true;
+        });
+    }
+
+    function updateStats() {
+      const ok = ITEMS.filter(i => state.status[i.id] === "ok").length;
+      const bad = ITEMS.filter(i => state.status[i.id] === "bad").length;
+      document.getElementById("statOk").textContent = "✓ " + ok;
+      document.getElementById("statBad").textContent = "✕ " + bad;
+      document.getElementById("statTot").textContent = ok + " / " + ITEMS.length;
+      document.getElementById("progressFill").style.width = Math.round((ok / ITEMS.length) * 100) + "%";
+    }
+
+    function renderControls() {
+      ["mcq", "type", "card", "table"].forEach(m => {
+        document.getElementById("mode-" + m).classList.toggle("active", state.mode === m);
+      });
+
+      const dirBtn = document.getElementById("dirBtn");
+      dirBtn.textContent = state.direction === "code2meaning"
+        ? "⇄ Irány: Direktíva → Jelentés"
+        : "⇄ Irány: Jelentés → Direktíva";
+
+      document.getElementById("weakFilterBtn").classList.toggle("active", state.weakOnly);
+
+      const catWrap = document.getElementById("catFilters");
+      catWrap.innerHTML = CATS.map(c => {
+        const cnt = c === "Összes" ? ITEMS.length : ITEMS.filter(i => i.cat === c).length;
+        const act = state.category === c ? "active" : "";
+        return `<button class="${act}" onclick="setCategory('${c}')">${c} (${cnt})</button>`;
+      }).join("");
+    }
+
+    function setMode(m) {
+      state.mode = m;
+      state.answeredCurrent = null;
+      saveState();
+      render();
+    }
+
+    function toggleDirection() {
+      state.direction = state.direction === "code2meaning" ? "meaning2code" : "code2meaning";
+      state.answeredCurrent = null;
+      saveState();
+      render();
+    }
+
+    function setCategory(c) {
+      state.category = c;
+      state.idx = 0;
+      state.answeredCurrent = null;
+      saveState();
+      render();
+    }
+
+    function toggleWeakOnly() {
+      state.weakOnly = !state.weakOnly;
+      state.idx = 0;
+      state.answeredCurrent = null;
+      saveState();
+      render();
+    }
+
+    function shufflePool() {
+      const arr = [...state.order];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      state.order = arr;
+      state.idx = 0;
+      state.answeredCurrent = null;
+      render();
+    }
+
+    function resetProgress() {
+      state.status = {};
+      state.weakOnly = false;
+      state.idx = 0;
+      state.answeredCurrent = null;
+      saveState();
+      render();
+    }
+
+    function go(delta) {
+      const pool = getPool();
+      if (!pool.length) return;
+      state.idx = (state.idx + delta + pool.length) % pool.length;
+      state.answeredCurrent = null;
+      render();
+    }
+
+    function jumpTo(i) {
+      state.idx = i;
+      state.answeredCurrent = null;
+      render();
+    }
+
+    function buildMcqOptions(item) {
+      // Prefer distractors from same category for realistic exam difficulty
+      const sameCat = ITEMS.filter(x => x.id !== item.id && x.cat === item.cat);
+      const otherCat = ITEMS.filter(x => x.id !== item.id && x.cat !== item.cat);
+      const shuffle = a => [...a].sort(() => Math.random() - 0.5);
+      const distractors = [...shuffle(sameCat), ...shuffle(otherCat)].slice(0, 3);
+      return shuffle([item, ...distractors]);
+    }
+
+    let currentMcqOptions = [];
+    let currentCardFlipped = false;
+
+    function answerMcq(chosenId, correctId) {
+      if (state.answeredCurrent) return;
+      const isOk = chosenId === correctId;
+      state.answeredCurrent = { chosenId, isOk };
+      state.status[correctId] = isOk ? "ok" : "bad";
+      saveState();
+      render();
+    }
+
+    function checkTyped(itemId) {
+      const item = ITEMS.find(x => x.id === itemId);
+      const inp = document.getElementById("typeAnswer");
+      const raw = (inp ? inp.value : "").trim();
+      const nRaw = norm(raw);
+
+      let isOk = false;
+      if (raw.length > 0) {
+        if (state.direction === "meaning2code") {
+          // Check required keywords for code
+          isOk = item.keywords.every(kw => nRaw.includes(norm(kw)));
+        } else {
+          // Check meaningful words from meaning (at least 2 key tokens or exact)
+          const stop = new Set(["a", "az", "es", "vagy", "hogy", "egy", "ha", "nem", "is", "van", "pl", "csak", "minden", "mi", "ki", "mit", "melyik"]);
+          const mTokens = norm(item.meaning).replace(/[^a-z0-9/.@~-]/g, " ").split(/\s+/).filter(w => w.length >= 4 && !stop.has(w));
+          const hits = mTokens.filter(w => nRaw.includes(w.slice(0, Math.min(w.length, 5))));
+          isOk = mTokens.length > 0 && hits.length >= Math.min(2, mTokens.length);
+        }
+      }
+
+      state.answeredCurrent = { typed: raw, isOk };
+      state.status[itemId] = isOk ? "ok" : "bad";
+      saveState();
+      render();
+    }
+
+    function manualMark(itemId, val) {
+      state.status[itemId] = val;
+      if (state.answeredCurrent) state.answeredCurrent.isOk = (val === "ok");
+      saveState();
+      render();
+    }
+
+    function flipCard() {
+      currentCardFlipped = !currentCardFlipped;
+      render();
+    }
+
+    function markCardAndNext(itemId, val) {
+      state.status[itemId] = val;
+      saveState();
+      currentCardFlipped = false;
+      const pool = getPool();
+      if (pool.length > 0) {
+        if (state.weakOnly && val === "ok") {
+          // current item drops out of pool, keep idx clamped
+          if (state.idx >= pool.length) state.idx = 0;
+        } else {
+          state.idx = (state.idx + 1) % pool.length;
+        }
+      }
+      render();
+    }
+
+    function renderTable() {
+      const pool = getPool();
+      const wrap = document.getElementById("tableView");
+      if (!pool.length) {
+        wrap.innerHTML = `<div class="card" style="text-align:center;color:var(--green);font-weight:700;">Minden elem megoldva ebben a szűrőben!</div>`;
+        return;
+      }
+      wrap.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Téma</th>
+                <th>Direktíva / Rekord</th>
+                <th>Hely / Fájl</th>
+                <th>Jelentés / Feladat</th>
+                <th>Állapot</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${pool.map(it => {
+                const st = state.status[it.id];
+                const stBadge = st === "ok"
+                  ? `<span style="color:var(--green);font-weight:700;">✓ Tudom</span>`
+                  : st === "bad"
+                  ? `<span style="color:var(--red);font-weight:700;">✕ Gyakorlandó</span>`
+                  : `<span style="color:var(--muted);">—</span>`;
+                return `
+                  <tr>
+                    <td style="font-family:var(--font-mono);color:var(--muted);">${String(it.id).padStart(2, "0")}</td>
+                    <td><span class="badge ${catClass(it.cat)}">${esc(it.cat)}</span></td>
+                    <td class="mono">${esc(it.code)}</td>
+                    <td class="file-col">${esc(it.file)}</td>
+                    <td>${esc(it.meaning)}</td>
+                    <td style="white-space:nowrap;">${stBadge}</td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function render() {
+      updateStats();
+      renderControls();
+
+      const interEl = document.getElementById("interactiveView");
+      const tableEl = document.getElementById("tableView");
+
+      if (state.mode === "table") {
+        interEl.classList.add("hidden");
+        tableEl.classList.remove("hidden");
+        renderTable();
+        return;
+      }
+
+      interEl.classList.remove("hidden");
+      tableEl.classList.add("hidden");
+
+      const pool = getPool();
+      const mount = document.getElementById("cardMount");
+      const dots = document.getElementById("jumpDots");
+
+      if (!pool.length) {
+        mount.innerHTML = `
+          <div class="card" style="text-align:center;padding:36px 20px;">
+            <div style="font-size:28px;margin-bottom:8px;">🏆</div>
+            <h2 style="color:var(--green);margin-bottom:6px;">Minden tétel pipa ebben a nézetben!</h2>
+            <p style="color:var(--muted);font-size:14px;margin-bottom:16px;">Kapcsold ki a „Csak hibázott / új” szűrőt vagy nullázd a haladást az újrakezdéshez.</p>
+            <button class="primary" onclick="toggleWeakOnly()">Összes mutatása</button>
+          </div>
+        `;
+        dots.innerHTML = "";
+        return;
+      }
+
+      if (state.idx >= pool.length) state.idx = 0;
+      const item = pool[state.idx];
+
+      // Jump dots
+      dots.innerHTML = pool.map((it, i) => {
+        const st = state.status[it.id] || "";
+        const cur = i === state.idx ? "cur" : "";
+        return `<button class="dot ${st} ${cur}" onclick="jumpTo(${i})" title="#${it.id}: ${esc(it.code)}">${i + 1}</button>`;
+      }).join("");
+
+      const metaHtml = `
+        <div class="card-meta">
+          <div class="badges">
+            <span class="badge">${state.idx + 1} / ${pool.length}</span>
+            <span class="badge ${catClass(item.cat)}">${esc(item.cat)}</span>
+            <span class="badge file">📄 ${esc(item.file)}</span>
+          </div>
+          <div>
+            ${state.status[item.id] === "ok" ? `<span style="color:var(--green);font-size:12px;font-weight:700;">✓ Helyes</span>` :
+              state.status[item.id] === "bad" ? `<span style="color:var(--red);font-size:12px;font-weight:700;">✕ Gyakorlandó</span>` : ""}
+          </div>
+        </div>
+      `;
+
+      // Determine question prompt based on direction
+      const isCode2Meaning = state.direction === "code2meaning";
+      const promptBlock = isCode2Meaning
+        ? `<div class="prompt-label">${item.modeType === "dns" ? "Mit csinál ez a DNS zónafájl rekord?" : "Mit eredményez ez a direktíva?"}</div>
+           <div class="prompt-code">${esc(item.code)}</div>`
+        : `<div class="prompt-label">${item.modeType === "dns" ? "Melyik zónafájl sor kell ehhez?" : "Melyik direktíva / beállítás felel meg ennek?"}</div>
+           <div class="prompt-text">${esc(item.meaning)}</div>`;
+
+      // --- MODE 1: MCQ ---
+      if (state.mode === "mcq") {
+        if (!state.answeredCurrent) {
+          currentMcqOptions = buildMcqOptions(item);
+        }
+        const keys = ["A", "B", "C", "D"];
+        const ans = state.answeredCurrent;
+
+        const optsHtml = currentMcqOptions.map((opt, idx) => {
+          let cls = "";
+          if (ans) {
+            if (opt.id === item.id) cls = "correct";
+            else if (opt.id === ans.chosenId && !ans.isOk) cls = "wrong";
+          }
+          const label = isCode2Meaning
+            ? `<span>${esc(opt.meaning)}</span>`
+            : `<span class="opt-code">${esc(opt.code)}</span>`;
+          return `
+            <button class="opt-btn ${cls}" ${ans ? "disabled" : ""} onclick="answerMcq(${opt.id}, ${item.id})">
+              <span class="opt-key">${keys[idx]}</span>
+              ${label}
+            </button>
+          `;
+        }).join("");
+
+        let fbHtml = "";
+        if (ans) {
+          fbHtml = `
+            <div class="feedback ${ans.isOk ? "ok" : "bad"}">
+              <strong>${ans.isOk ? "✓ Helyes válasz!" : "✕ Nem ez a jó válasz."}</strong>
+              <div class="official-ans">${esc(item.code)}  —  [${esc(item.file)}]</div>
+              <div style="margin-top:6px;font-size:13px;">${esc(item.meaning)}</div>
+            </div>
+          `;
+        }
+
+        mount.innerHTML = `
+          <div class="card">
+            ${metaHtml}
+            ${promptBlock}
+            <div class="options-grid">${optsHtml}</div>
+            ${fbHtml}
+            <div class="nav-footer">
+              <button onclick="go(-1)">← Előző</button>
+              <button class="primary" onclick="go(1)">Következő →</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // --- MODE 2: TYPING ---
+      if (state.mode === "type") {
+        const ans = state.answeredCurrent;
+        const placeholder = isCode2Meaning
+          ? "Írd le röviden a jelentését, majd Enter..."
+          : "Írd be a pontos direktívát / zónafájl sort, majd Enter...";
+
+        let fbHtml = "";
+        if (ans) {
+          fbHtml = `
+            <div class="feedback ${ans.isOk ? "ok" : "bad"}">
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+                <strong>${ans.isOk ? "✓ Automatikus értékelés: Helyes!" : "✕ Automatikus értékelés: Ellenőrizd a mintát!"}</strong>
+                <div class="btn-group">
+                  <button class="ok-btn" onclick="manualMark(${item.id}, 'ok')">✓ Elfogadom (Helyes)</button>
+                  <button class="bad-btn" onclick="manualMark(${item.id}, 'bad')">✕ Hibás</button>
+                </div>
+              </div>
+              <div class="official-ans">${esc(item.code)}  (${esc(item.file)})</div>
+              <div style="margin-top:6px;font-size:13px;">${esc(item.meaning)}</div>
+            </div>
+          `;
+        }
+
+        mount.innerHTML = `
+          <div class="card">
+            ${metaHtml}
+            ${promptBlock}
+            <input id="typeAnswer" class="type-input" type="text" autocomplete="off" spellcheck="false"
+              placeholder="${placeholder}" value="${ans ? esc(ans.typed) : ""}" />
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="primary" onclick="checkTyped(${item.id})">✓ Ellenőrzés (Enter)</button>
+              <button onclick="checkTyped(${item.id})">👁 Megoldás mutatása</button>
+            </div>
+            ${fbHtml}
+            <div class="nav-footer">
+              <button onclick="go(-1)">← Előző</button>
+              <button class="primary" onclick="go(1)">Következő →</button>
+            </div>
+          </div>
+        `;
+
+        const inp = document.getElementById("typeAnswer");
+        if (inp) {
+          if (!ans) inp.focus();
+          inp.addEventListener("keydown", e => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              if (!state.answeredCurrent) checkTyped(item.id);
+              else go(1);
+            }
+          });
+        }
+        return;
+      }
+
+      // --- MODE 3: FLASHCARDS ---
+      if (state.mode === "card") {
+        const frontHtml = isCode2Meaning
+          ? `<div class="prompt-code" style="margin:0;width:100%;max-width:680px;">${esc(item.code)}</div>`
+          : `<div style="font-size:18px;font-weight:700;color:#fff;max-width:680px;">${esc(item.meaning)}</div>`;
+
+        const backHtml = isCode2Meaning
+          ? `<div style="font-size:17px;font-weight:600;color:#d1fae5;max-width:680px;">${esc(item.meaning)}</div>
+             <div style="margin-top:12px;font-family:var(--font-mono);font-size:12.5px;color:var(--amber);">📄 ${esc(item.file)}</div>`
+          : `<div class="prompt-code" style="margin:0;width:100%;max-width:680px;border-color:var(--green-border);color:var(--green);">${esc(item.code)}</div>
+             <div style="margin-top:12px;font-family:var(--font-mono);font-size:12.5px;color:var(--amber);">📄 ${esc(item.file)}</div>`;
+
+        mount.innerHTML = `
+          <div class="card">
+            ${metaHtml}
+            <div class="flashcard" onclick="flipCard()">
+              ${currentCardFlipped ? backHtml : frontHtml}
+              <div class="flashcard-hint">${currentCardFlipped ? "Kattints vagy nyomj Space-t a visszafordításhoz" : "Kattints a kártyára (vagy Space) a válasz megfordításához"}</div>
+            </div>
+            <div class="nav-footer">
+              <button onclick="go(-1)">← Előző</button>
+              <div class="btn-group">
+                <button class="bad-btn" onclick="markCardAndNext(${item.id}, 'bad')">✕ Még gyakorlom</button>
+                <button class="ok-btn" onclick="markCardAndNext(${item.id}, 'ok')">✓ Tudom!</button>
+              </div>
+              <button onclick="go(1)">Következő →</button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // Keyboard shortcuts
+    document.addEventListener("keydown", e => {
+      if (document.activeElement && document.activeElement.tagName === "INPUT") return;
+      if (state.mode === "card" && e.code === "Space") {
+        e.preventDefault();
+        flipCard();
+      } else if (state.mode !== "table" && e.key === "ArrowRight") {
+        go(1);
+      } else if (state.mode !== "table" && e.key === "ArrowLeft") {
+        go(-1);
+      }
+    });
+
+    loadState();
+    render();
+  </script>
+</body>
+</html>

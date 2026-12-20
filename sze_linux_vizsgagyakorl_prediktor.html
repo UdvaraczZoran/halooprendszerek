@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="hu" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SZE Linux Vizsgagyakorló – Hálózati operációs rendszerek</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        term: {
+                            bg: '#0d1117',
+                            card: '#161b22',
+                            border: '#30363d',
+                            hover: '#21262d',
+                            green: '#2ea043',
+                            greenHover: '#3fb950',
+                            cyan: '#58a6ff',
+                            amber: '#d29922',
+                            red: '#f85149',
+                            text: '#c9d1d9',
+                            muted: '#8b949e'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0d1117;
+            color: #c9d1d9;
+        }
+        /* Egyedi görgetősáv sötét témához */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0d1117;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #30363d;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #484f58;
+        }
+        .code-inline {
+            background-color: #21262d;
+            color: #79c0ff;
+            padding: 0.12rem 0.38rem;
+            border-radius: 0.3rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875em;
+            border: 1px solid #30363d;
+        }
+        .code-block {
+            background-color: #090c10;
+            border: 1px solid #30363d;
+            border-radius: 0.5rem;
+            padding: 0.85rem 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+            color: #e6edf3;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-term-cyan/30 selection:text-white">
+
+    <!-- Fejléc / Navigáció -->
+    <header class="sticky top-0 z-30 bg-term-bg/95 backdrop-blur border-b border-term-border">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-term-green/15 border border-term-green/40 flex items-center justify-center text-term-green font-mono font-bold text-lg shrink-0">
+                    $#
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-white tracking-tight leading-tight">
+                        SZE Linux Vizsgagyakorló <span class="text-term-green font-mono text-xs sm:text-sm font-normal ml-1">v2026</span>
+                    </h1>
+                    <p class="text-xs text-term-muted">Hálózati operációs rendszerek · Távközlési Tanszék · 75 feladat</p>
+                </div>
+            </div>
+
+            <!-- Fő fülek -->
+            <nav class="flex items-center gap-1.5 bg-term-card p-1 rounded-lg border border-term-border overflow-x-auto" aria-label="Főmenü">
+                <button id="tab-btn-exam" onclick="switchTab('exam')" class="tab-btn px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap">
+                    🖥️ Vizsgaszimulátor
+                </button>
+                <button id="tab-btn-bank" onclick="switchTab('bank')" class="tab-btn px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap">
+                    📚 Témakör & ZH-bank
+                </button>
+                <button id="tab-btn-cheat" onclick="switchTab('cheat')" class="tab-btn px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap">
+                    ⚡ Vizsga Puskázó
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Fő tartalom -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+        <!-- ==================== 1. FÜL: VIZSGASZIMULÁTOR ==================== -->
+        <section id="tab-exam" class="space-y-5">
+            <!-- Vezérlőpult: Feladatsor választó + Időzítő -->
+            <div class="bg-term-card border border-term-border rounded-xl p-4 sm:p-5 space-y-4">
+                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                    <div class="flex-1 space-y-1.5">
+                        <label for="exam-select" class="block text-xs font-semibold uppercase tracking-wider text-term-muted">
+                            Válassz vizsgasort (10 feladat / vizsga)
+                        </label>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <select id="exam-select" onchange="selectExam(this.value)" class="flex-1 bg-term-bg border border-term-border text-white text-sm rounded-lg px-3 py-2.5 focus:outline-none focus:border-term-cyan font-medium">
+                                <option value="real">🔥 Valós vizsga (Szaktárs emlékezete alapján)</option>
+                                <option value="pred1">🎯 Vizsgapredikció #1 – Klasszikus alaptípusok</option>
+                                <option value="pred2">🎯 Vizsgapredikció #2 – PAM, DNAT, ProFTPd, Postfix</option>
+                                <option value="pred3">🎯 Vizsgapredikció #3 – Inode, sed-trükk, syslog-ng, Samba, Licencek</option>
+                                <option value="pred4">🎯 Vizsgapredikció #4 – Kvóta, fstab, MAC/LOG, DHCP, MX/CNAME</option>
+                                <option value="pred5">🎯 Vizsgapredikció #5 – Systemd, Linkek, TCP-flags, Apache2, ulimit</option>
+                                <option value="random">🎲 Véletlen 10-es vizsga (5 db ZH1 + 5 db ZH2 arányban)</option>
+                            </select>
+                            <button id="btn-regen-random" onclick="regenerateRandomExam()" class="hidden px-3.5 py-2.5 rounded-lg bg-term-cyan/15 hover:bg-term-cyan/25 text-term-cyan border border-term-cyan/40 text-sm font-medium transition whitespace-nowrap">
+                                ↻ Új sorsolás
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 45 perces visszaszámláló -->
+                    <div class="flex items-center justify-between sm:justify-start gap-3 bg-term-bg border border-term-border rounded-lg px-3.5 py-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs uppercase tracking-wider text-term-muted">Idő:</span>
+                            <span id="timer-display" class="font-mono text-lg font-bold text-term-cyan tabular-nums">45:00</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button id="timer-toggle-btn" onclick="toggleTimer()" class="px-2.5 py-1 rounded bg-term-green/20 hover:bg-term-green/30 text-term-green border border-term-green/40 text-xs font-semibold transition">
+                                Start
+                            </button>
+                            <button onclick="resetTimer()" class="px-2.5 py-1 rounded bg-term-hover hover:bg-term-border text-term-text text-xs font-medium transition">
+                                Reset
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Eredményjelző sáv (SZE értékelési skála) -->
+                <div class="pt-3 border-t border-term-border flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="flex flex-wrap items-center gap-3 sm:gap-5">
+                        <div>
+                            <div class="text-xs text-term-muted">Pontszám</div>
+                            <div class="font-mono text-xl font-bold text-white">
+                                <span id="exam-score">0</span> <span class="text-sm text-term-muted font-normal">/ 10 p</span>
+                            </div>
+                        </div>
+                        <div class="h-8 w-px bg-term-border hidden sm:block"></div>
+                        <div>
+                            <div class="text-xs text-term-muted">Értékelve</div>
+                            <div class="font-mono text-base font-semibold text-term-text">
+                                <span id="exam-graded-count">0</span> / 10
+                            </div>
+                        </div>
+                        <div class="h-8 w-px bg-term-border hidden sm:block"></div>
+                        <div>
+                            <div class="text-xs text-term-muted">SZE Érdemjegy</div>
+                            <div id="exam-grade-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-md text-sm font-bold bg-term-red/15 text-term-red border border-term-red/40 mt-0.5">
+                                Elégtelen (1)
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="revealAllExamSolutions()" class="px-3 py-1.5 rounded-lg bg-term-hover hover:bg-term-border border border-term-border text-xs sm:text-sm font-medium text-term-cyan transition">
+                            👁 Összes megoldás felfedése
+                        </button>
+                        <button onclick="requestResetCurrentExam()" class="px-3 py-1.5 rounded-lg bg-term-red/10 hover:bg-term-red/20 border border-term-red/30 text-xs sm:text-sm font-medium text-term-red transition">
+                            ↺ Vizsga nullázása
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Haladási sáv -->
+                <div class="w-full bg-term-bg rounded-full h-2 overflow-hidden border border-term-border">
+                    <div id="exam-progress-bar" class="h-full bg-term-green transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <div class="flex flex-wrap justify-between text-[11px] text-term-muted font-mono">
+                    <span>0–5.5: Elégtelen (1)</span>
+                    <span>6–6.5: Elégséges (2)</span>
+                    <span>7–7.5: Közepes (3)</span>
+                    <span>8–8.5: Jó (4)</span>
+                    <span>9–10: Jeles (5)</span>
+                </div>
+            </div>
+
+            <!-- Kérdések listája -->
+            <div id="exam-questions-container" class="space-y-4"></div>
+        </section>
+
+        <!-- ==================== 2. FÜL: TÉMAKÖR GYAKORLÓ & ZH-BANK ==================== -->
+        <section id="tab-bank" class="hidden space-y-5">
+            <!-- Statisztika és szűrők -->
+            <div class="bg-term-card border border-term-border rounded-xl p-4 sm:p-5 space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-lg font-bold text-white">Témakör gyakorló & Teljes ZH-bank</h2>
+                        <p class="text-xs text-term-muted">Összesen <span id="bank-total-count" class="font-mono text-white">75</span> egyedi kérdés · Önértékelt: <span id="bank-solved-count" class="font-mono text-term-green">0</span> · Hibás/Részleges: <span id="bank-weak-count" class="font-mono text-term-amber">0</span></p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="btn-filter-weak" onclick="toggleWeakFilter()" class="px-3 py-1.5 rounded-lg border border-term-border bg-term-bg hover:bg-term-hover text-xs sm:text-sm font-medium text-term-text transition">
+                            🎯 Csak hibázott / meg nem oldott
+                        </button>
+                        <button onclick="requestResetAllProgress()" class="px-3 py-1.5 rounded-lg bg-term-red/10 hover:bg-term-red/20 border border-term-red/30 text-xs sm:text-sm font-medium text-term-red transition">
+                            🗑 Teljes mentés törlése
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Kereső -->
+                <div>
+                    <input id="bank-search" type="text" oninput="renderBank()" placeholder="Keresés kérdésben, parancsban vagy megoldásban (pl. iptables, CNAME, ulimit, sed, inode)..." class="w-full bg-term-bg border border-term-border rounded-lg px-3.5 py-2 text-sm text-white placeholder-term-muted focus:outline-none focus:border-term-cyan font-mono">
+                </div>
+
+                <!-- Témakör chipek -->
+                <div id="category-filters" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <div class="text-xs text-term-muted flex items-center justify-between px-1">
+                <span id="bank-showing-info">Megjelenítve: 75 feladat</span>
+            </div>
+
+            <div id="bank-questions-container" class="space-y-4"></div>
+        </section>
+
+        <!-- ==================== 3. FÜL: VIZSGA PUSKÁZÓ ==================== -->
+        <section id="tab-cheat" class="hidden space-y-5">
+            <div class="bg-term-card border border-term-border rounded-xl p-4 sm:p-5">
+                <h2 class="text-lg font-bold text-white">⚡ Vizsga Puskázó – Gyorstáblázat</h2>
+                <p class="text-xs text-term-muted mt-1">A SZE Linux vizsgán és ZH-kon leggyakrabban előforduló szintaxisok, képletek és tipikus buktatók.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- 1. Bash test -->
+                <div class="bg-term-card border border-term-border rounded-xl p-4 space-y-2.5">
+                    <h3 class="text-sm font-bold text-term-cyan flex items-center gap-2"><span>1.</span> Bash <code class="code-inline">test</code> / <code class="code-inline">[ ]</code> kapcsolók</h3>
+                    <div class="code-block text-xs">Fájlok / könyvtárak:
+-f fájl   közönséges fájl
+-d könyv  könyvtár
+-r / -w / -x  olvasható / írható / futtatható
+-b / -c   blokk- / karakteres eszköz
+-L        szimbolikus link
+-s        létezik és mérete > 0
+
+Számok:  -eq (==)  -ne (!=)  -gt (>)  -ge (>=)  -lt (<)  -le (<=)
+String:  = (egyenlő)  != (nem egyenlő)  -z (üres)  -n (nem üres)
+Logikai: -a (ÉS)   -o (VAGY)   ! (TAGADÁS)</div>
+                </div>
+
+                <!-- 2. Bash kifejtés & aritmetika -->
+                <div class="bg-term-card border border-term-border rounded-xl p-4 space-y-2.5">
+                    <h3 class="text-sm font-bold text-term-cyan flex items-center gap-2"><span>2.</span> Bash kifejtés & Aritmetikai trükkök</h3>
+                    <div class="code-block text-xs">Sorrend: 1. Brace {} → 2. Tilde ~ → 3. Változó/Aritmetika/Parancs → 4. Word split → 5. Pathname (* ? []) → 6. Quote removal
+
+Trükkök:
+A=2*3          → STRING marad ("2*3")!
+$((A))         → kiértékeli: 6
+$((12/10))     → egész osztás: 1 (maradék: %)
+$((2**3))      → hatványozás: 8
+$((2,3))       → vessző operátor: az UTOLSÓ érték (3)
+'$X' vs "$X"   → aposztróf NEM helyettesít, idézőjel IGEN
+${B}fa         → változónév elválasztása toldaléktól
+? és *         → fájlnév eleji pontra (.) NEM illeszkedik!</div>
+                </div>
+
+                <!-- 3. Inode képlet -->
+                <div class="bg-term-card border border-term-border rounded-xl p-4 space-y-2.5">
+                    <h3 class="text-sm font-bold text-term-amber flex items-center gap-2"><span>3.</span> Inode méret & Szabad blokkok képlete</h3>
+                    <div class="code-block text-xs">Mutatók száma 1 blokkban:
+  P = blokkméret_bájt / (blokkszám_bit / 8)
+  Pl. 4 kB blokk, 32 bit (4 B) → P = 1024
+  Pl. 4 kB blokk, 64 bit (8 B) → P = 512
+
+Adatkapacitás:
+• Direkt (12 db):         12 × B
+• 1× indirekt:            P × B
+• 2× indirekt:            P × P × B
+• 3× indirekt:            P × P × P × B
+
+BUKTATÓ – Szabad blokkok csökkenése:
+• Max méret 2× ind. NÉLKÜL:  12 + 1 + P blokk
+• Min méret 2× ind.-hez (+1B): 12 + 1 + P + 1 + 1 + 1 blokk</div>
+                </div>
+
+                <!-- 4. pam_limits, ulimit, quota -->
+                <div class="bg-term-card border border-term-border rounded-xl p-4 space-y-2.5">
+                    <h3 class="text-sm font-bold text-term-amber flex items-center gap-2"><span>4.</span> pam_limits vs ulimit vs Quota</h3>
+                    <div class="code-block text-xs">pam_limits (/etc/security/limits.conf):
+  &lt;domain&gt; &lt;type&gt; &lt;item&gt; &lt;value&gt;
+  bela hard fsize 10240    # fsize kB-ban! (10 MB = 10240)
+  @diakok - cpu 5          # cpu PERCBEN! (300 mp = 5 perc)
+  * soft nproc 50          # - = soft és hard együtt
+
+ulimit (bash beépített, /etc/profile-ból kikerülhető!):
+  ulimit -a        # aktuális határok
+  ulimit -t 30     # CPU idő MÁSODPERCBEN!
+  ulimit -f / -u   # max fájlméret / max processz
+
+Quota (/etc/fstab – SZÓKÖZ NÉLKÜL!):
+  /dev/sda2 /home ext4 defaults,usrquota,grpquota 0 2
+  edquota -u diak  # kvóta    |  edquota -t  # grace period</div>
+                </div>
+
+                <!-- 5. iptables & NAT -->
+                <div class="bg-term-card border border-term-border rounded-xl p-4 space-y-2.5">
+                    <h3 class="text-sm font-bold text-term-green flex items-center gap-2"><span>5.</span> iptables & NAT alapok</h3>
+                    <div class="code-block text-xs">Láncok: INPUT (saját gépre), OUTPUT (saját gépről), FORWARD (átmenő)
+Policy: iptables -P INPUT DROP
+
+Kapcsolatkövetés:
+  iptables -A INPUT -m state --state RELATED,ESTABLISHED -j ACCEPT
+  iptables -A INPUT -s 192.168.1.10 -p tcp --dport 22 --syn -j ACCEPT
+
+Speciális illeszkedések:
+  -f (töredék) | -m mac --mac-source AA:BB:...
+  --tcp-flags SYN,FIN SYN,FIN | -j LOG --log-prefix "SZOVEG: "
+
+Internet megosztás (SNAT / MASQUERADE → POSTROUTING):
+  echo 1 &gt; /proc/sys/net/ipv4/ip_forward
+  iptables -t nat -A POSTROUTING -s 10.0.0.0/24 -o eno1 -j MASQUERADE
+
+Port forward (DNAT → PREROUTING):
+  iptables -t nat -A PREROUTING -i eno1 -p tcp --dport 80 \
+    -j DNAT --to-destination 10.0.0.20:8080</div>
+                </div>
+
+                <!-- 6. Syslog & Portok -->
+                <div class="bg-term-card border border-term-border rounded-xl p-4 space-y-2.5">
+                    <h3 class="text-sm font-bold text-term-green flex items-center gap-2"><span>6.</span> sysklogd (/etc/syslog.conf) & Portok</h3>
+                    <div class="code-block text-xs">Szintaxis: facility.priority   action
+Facilityk: auth, authpriv, cron, daemon, kern, lpr, mail, user, local0..7
+Prioritások (0..7): emerg, alert, crit, err, warning, notice, info, debug
+
+Példák:
+  *.emerg                *               # minden belépett usernek (wall)
+  kern.crit              root            # root termináljára
+  mail.=warning          /var/log/w.log  # CSAK warning (=)
+  *.err;lpr.none         -/var/log/e.log # - = cache-elt írás
+  *.*                    @logszerver     # távoli UDP/514 (fogadó: -r)
+
+Port figyelés: fuser -vn tcp 80  |  fuser -vn udp 53
+Logger: tail -n0 -f /var/log/apache2/access.log | logger -p local4.info</div>
+                </div>
+
+                <!-- 7. DNS / BIND -->
+                <div class="bg-term-card border border-term-border rounded-xl p-4 space-y-2.5">
+                    <h3 class="text-sm font-bold text-term-cyan flex items-center gap-2"><span>7.</span> DNS / BIND konfiguráció</h3>
+                    <div class="code-block text-xs">named.conf (.local):
+  zone "pelda.hu" {
+      type master;
+      file "/var/named/pelda.hu";
+      allow-transfer { 193.224.128.89; }; # TCP/53!
+  };
+
+Zónafájl rekordok (FQDN végén KÖTELEZŐ a pont . !):
+  @     IN MX    10 mail.masik.hu.
+  gep1  IN A     198.51.100.10
+  gep2  IN AAAA  2001:db8::99
+  www   IN CNAME web.hosting.hu.
+  165   IN PTR   web.tilb.sze.hu.  # in-addr.arpa zónában
+
+Módosításkor MINDIG növeld a SOA Serial mezőjét!
+Helyi feloldás: /etc/nsswitch.conf → /etc/hosts → /etc/resolv.conf</div>
+                </div>
+
+                <!-- 8. SSH, ProFTPd, Apache2, Squid, Postfix, DHCP -->
+                <div class="bg-term-card border border-term-border rounded-xl p-4 space-y-2.5">
+                    <h3 class="text-sm font-bold text-term-cyan flex items-center gap-2"><span>8.</span> Szolgáltatások gyorstár</h3>
+                    <div class="code-block text-xs">SSH: ssh-keygen -t ed25519 (v. -t rsa -b 4096)
+     ssh-copy-id -i ~/.ssh/id_rsa.pub diak@gep
+     /etc/ssh/sshd_config: PermitRootLogin no | UsePAM yes
+
+ProFTPd (/etc/proftpd/proftpd.conf, tiltás: /etc/ftpusers):
+     RequireValidShell On | DefaultRoot ~ | DelayEngine on
+     DisplayChdir .message true
+
+Apache2 (/etc/apache2/sites-available/*.conf):
+     &lt;VirtualHost *:80&gt; ServerName ... DocumentRoot "..." &lt;/VirtualHost&gt;
+     a2ensite &lt;site&gt; | a2enmod userdir | ServerTokens Prod
+
+Squid (/etc/squid/squid.conf): http_port 3128 transparent
+Postfix (/etc/postfix/main.cf): mydestination = ... | mynetworks = ...
+DHCP (/etc/dhcp/dhcpd.conf): max-lease-time / default-lease-time (mp)
+     host pc { hardware ethernet MAC; fixed-address IP; }</div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Lábléc -->
+    <footer class="border-t border-term-border py-4 mt-8 text-center text-xs text-term-muted">
+        <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <span>SZE Hálózati operációs rendszerek (Linux) · Gyakorló felület</span>
+            <span class="font-mono">Minden adat helyben mentve (localStorage)</span>
+        </div>
+    </footer>
+
+    <!-- Saját megerősítő modal (alert/confirm helyett) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-term-card border border-term-border rounded-xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+            <h3 id="modal-title" class="text-base font-bold text-white">Megerősítés</h3>
+            <p id="modal-message" class="text-sm text-term-text"></p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeModal()" class="px-3.5 py-1.5 rounded-lg bg-term-hover hover:bg-term-border text-sm text-term-text transition">
+                    Mégse
+                </button>
+                <button id="modal-confirm-btn" class="px-3.5 py-1.5 rounded-lg bg-term-red hover:bg-red-600 text-sm font-semibold text-white transition">
+                    Igen, törlés
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. KÉRDÉSADATBÁZIS (75 egyedi kérdés: 10 valós + 50 predikció + 15 ZH)
+        // =========================================================================
+        const CATEGORIES = [
+            "Bash kifejtés & Aritmetika",
+            "Bash szkriptek",
+            "Regex / sed / awk / grep",
+            "Inode & Kvóta & Limits",
+            "iptables & NAT",
+            "Syslog & Portok",
+            "DHCP & SSH",
+            "DNS / BIND",
+            "ProFTPd / Samba / Squid / Postfix",
+            "Apache2 & Rendszer & Licencek"
+        ];
+
+        const ZH1_CATS = new Set([
+            "Bash kifejtés & Aritmetika",
+            "Bash szkriptek",
+            "Regex / sed / awk / grep",
+            "Inode & Kvóta & Limits",
+            "iptables & NAT"
+        ]);
+
+        const QUESTIONS = [
+            // ================= VALÓS VIZSGA (SZAKTÁRS) =================
+            {
+                id: "real_1", set: "real", badge: "Valós vizsga #1",
+                category: "Bash kifejtés & Aritmetika",
+                question: "Mit ír ki az alábbi parancssor?",
+                code: "mkdir kt; cd kt; mkdir -p {5,.}/{3,2}{4,}; ls | sort -nr",
+                solution: "34\n24\n5\n3\n2",
+                explanation: "A kapcsos zárójel kifejtése: `5/34 5/3 5/24 5/2 ./34 ./3 ./24 ./2`. Az aktuális `kt` könyvtárban (`./`) létrejönnek a `34`, `3`, `24`, `2` könyvtárak, valamint az `5` könyvtár (benne alkönyvtárakkal). Az `ls` a `kt` tartalmát listázza (`2`, `24`, `3`, `34`, `5`), majd a `sort -nr` numerikusan (`-n`), fordított/csökkenő (`-r`) sorrendbe rendezi őket: 34, 24, 5, 3, 2."
+            },
+            {
+                id: "real_2", set: "real", badge: "Valós vizsga #2",
+                category: "Bash szkriptek",
+                question: "Írjon bash scriptet, amely megszámolja, hány könyvtár van a `/tmp`-ben.",
+                code: "",
+                solution: "#!/bin/bash\nn=0\nfor i in /tmp/*\ndo\n    if [ -d \"$i\" ]; then\n        n=$((n+1))\n    fi\ndone\necho $n",
+                explanation: "A jegyzet és a ZH-k klasszikus mintája: végigmegyünk a `/tmp/*` bejegyzésein, a `[ -d \"$i\" ]` feltétellel ellenőrizzük, hogy könyvtár-e, és növeljük a számlálót. (Alternatíva `find`-dal, ha rejtetteket is számolunk: `find /tmp -maxdepth 1 -mindepth 1 -type d 2>/dev/null | wc -l`.)"
+            },
+            {
+                id: "real_3", set: "real", badge: "Valós vizsga #3",
+                category: "Regex / sed / awk / grep",
+                question: "Írjon parancsot, amely a bemenetre érkező szövegben a `ZH` vagy `potzh` szavakat globálisan `jeles`-re cseréli (a kis- és nagybetű ne számítson).",
+                code: "",
+                solution: "sed -r 's/(pot)?zh/jeles/gi'\n\n# Vagy: sed -r 's/(potzh|zh)/jeles/gi'\n# POSIX i flag nélkül: sed -r 's/([Pp][Oo][Tt])?[Zz][Hh]/jeles/g'",
+                explanation: "A `-r` (vagy `-E`) kapcsolja be az ERE (kiterjesztett reguláris kifejezés) módot, a `g` a globális (soron belüli összes előfordulás) cserét, az `i` (GNU sed) a kis- és nagybetű függetlenséget. A `(pot)?zh` (vagy `potzh|zh` sorrend) biztosítja, hogy a `potzh` egyben cserélődjön, ne `potjeles` legyen belőle."
+            },
+            {
+                id: "real_4", set: "real", badge: "Valós vizsga #4",
+                category: "Inode & Kvóta & Limits",
+                question: "Hogyan tudja egy felhasználó kikerülni a rendszergazda által a `/etc/profile`-ban beállított `ulimit`-korlátozást?",
+                code: "",
+                solution: "1) Nem-login shell indításával (pl. távolról: ssh user@host bash -i vagy ssh user@host <parancs>), mivel a /etc/profile kizárólag interaktív login shell indulásakor fut le.\n2) A bejelentkezési shell lecserélésével (chsh paranccsal) egy olyan shellre, amely nem olvassa a /etc/profile-t és/vagy nem támogatja a bash ulimit-et (pl. csh).\n(Megjegyzés: ha csak soft limitet állítottak be, a felhasználó vissza is emelheti a hard limitig; valódi kikerülhetetlen korlátozáshoz a /etc/security/limits.conf (pam_limits) kell.)",
+                explanation: "A jegyzet 3.2.14 és 6.1.2 fejezete alapján a `/etc/profile` csak interaktív login shellnél hajtódik végre, és a `csh` nem is támogatja a bash `ulimit` korlátozást."
+            },
+            {
+                id: "real_5", set: "real", badge: "Valós vizsga #5",
+                category: "iptables & NAT",
+                question: "Írjon tűzfalszabályt, amely a saját gépre egy megadott IP-címről (pl. `192.168.1.10`) engedélyezi az SSH-kapcsolódást.",
+                code: "",
+                solution: "iptables -A INPUT -s 192.168.1.10 -p tcp --dport 22 --syn -j ACCEPT\n\n# Vagy --syn helyett: -m state --state NEW\n# Vagy állapot/flag nélkül: iptables -A INPUT -s 192.168.1.10 -p tcp --dport 22 -j ACCEPT",
+                explanation: "Saját gépre érkező forgalom -> `INPUT` lánc, forrás IP -> `-s`, SSH -> TCP 22-es célport (`-p tcp --dport 22`), kapcsolatfelépítés -> `--syn` (vagy `-m state --state NEW`), engedélyezés -> `-j ACCEPT`."
+            },
+            {
+                id: "real_6", set: "real", badge: "Valós vizsga #6",
+                category: "Syslog & Portok",
+                question: "Mit kell beírni (és hova) a syslog konfigurációjába, hogy a `root` felhasználó megkapja a hitelesítési facility összes üzenetét?",
+                code: "",
+                solution: "A /etc/syslog.conf fájlba:\nauth.* root\n\n# Még pontosabban (privát hitelesítési üzenetekkel együtt):\nauth,authpriv.* root",
+                explanation: "A kiválasztó (`selector`) formátuma `facility.priority`. A hitelesítési facility az `auth` (és `authpriv`), az összes prioritás a `*`, a végrehajtó (`action`) pedig a felhasználónév (`root`)."
+            },
+            {
+                id: "real_7", set: "real", badge: "Valós vizsga #7",
+                category: "ProFTPd / Samba / Squid / Postfix",
+                question: "Mit eredményez a ProFTPd-ben a `RequireValidShell on` beállítás?",
+                code: "",
+                solution: "Csak azok a felhasználók tudnak FTP-vel bejelentkezni, akik valódi, érvényes shell-lel rendelkeznek (megtiltja az olyan felhasználók belépését, akiknek pl. /bin/false a beállított shelljük).",
+                explanation: "Jegyzet 14.1.1 (128. oldal) és 2023-as 2. ZH 7. feladat."
+            },
+            {
+                id: "real_8", set: "real", badge: "Valós vizsga #8",
+                category: "DNS / BIND",
+                question: "DNS: CNAME-mel állítsa be, hogy a weboldalt (`www`) egy másik szerver (pl. `web.hosting.hu`) szolgálja ki.",
+                code: "",
+                solution: "A saját domain zónafájljába:\nwww IN CNAME web.hosting.hu.\n\n# Az IN elhagyható: www CNAME web.hosting.hu.",
+                explanation: "A CNAME rekord álnevet rendel egy másik szimbolikus névhez. A külső FQDN végén KÖTELEZŐ a lezáró pont (`.`), különben a BIND hozzácsapná a saját zóna nevét!"
+            },
+            {
+                id: "real_9", set: "real", badge: "Valós vizsga #9",
+                category: "DNS / BIND",
+                question: "DNS: állítsa be a zónafájlban, hogy a `username@kutya.hu` címekre küldött leveleket egy másik szerver (pl. `mail.masik.hu`) szolgálja ki.",
+                code: "",
+                solution: "A kutya.hu zóna zónafájljába:\n@ IN MX 10 mail.masik.hu.\n\n# Vagy a SOA rekord alatti behúzással:\n    MX 10 mail.masik.hu.",
+                explanation: "A zóna levelező szerverét `MX` (Mail Exchanger) rekorddal adjuk meg, preferencia értékkel (kisebb szám = magasabb prioritás, pl. `10`), és a cél szerver FQDN neve végén lezáró ponttal (`.`)."
+            },
+            {
+                id: "real_10", set: "real", badge: "Valós vizsga #10",
+                category: "ProFTPd / Samba / Squid / Postfix",
+                question: "Squid: hova és mit kell beírni, hogy transzparens proxyként a 3128-as porton figyeljen?",
+                code: "",
+                solution: "A /etc/squid/squid.conf fájlba:\nhttp_port 3128 transparent",
+                explanation: "2023-as 2. ZH 10. feladat pontos javítókulcsa."
+            },
+
+            // ================= VIZSGAPREDIKCIÓ #1 =================
+            {
+                id: "p1_1", set: "pred1", badge: "Predikció #1 · Nagyon valószínű",
+                category: "Bash kifejtés & Aritmetika",
+                question: "Mit ír ki az alábbi parancssor?",
+                code: "A=3*2; B=$((2**3)); C=$B/3; echo A $A $C $((C)) $((A,B))",
+                solution: "A 3*2 8/3 2 8",
+                explanation: "`A` string (`3*2`), `B` aritmetikai kiértékelés (`2^3=8`), `C` string (`8/3`). `$((C))` kiértékeli a `8/3` egész osztást (`2`). `$((A,B))` a vessző operátor miatt az utolsó kifejezés értékét adja vissza (`B=8`)."
+            },
+            {
+                id: "p1_2", set: "pred1", badge: "Predikció #1 · Nagyon valószínű",
+                category: "Bash szkriptek",
+                question: "Írjon bash shell szkriptet, amely megszámolja és kiírja, hogy a paraméterként kapott könyvtárban és alkönyvtáraiban hány olyan közönséges fájl van, amelynek neve `.txt`-re végződik, és a mérete nagyobb, mint 2 kB (2048 bájt).",
+                code: "",
+                solution: "#!/bin/bash\nn=0\nfor f in $(find \"$1\" -type f -name \"*.txt\" 2>/dev/null)\ndo\n    s=$(ls -l \"$f\" | awk '{print $5}')\n    if [ \"$s\" -gt 2048 ]; then\n        n=$((n+1))\n    fi\ndone\necho $n",
+                explanation: "`find $1 -type f -name \"*.txt\" 2>/dev/null` rekurzívan megkeresi a közönséges `.txt` fájlokat, az `ls -l | awk '{print $5}'` kinyeri a bájtméretet, majd `-gt 2048`-cal szűrünk."
+            },
+            {
+                id: "p1_3", set: "pred1", badge: "Predikció #1 · Valószínű",
+                category: "Regex / sed / awk / grep",
+                question: "Írjon parancssort, amely a bemenetre érkező szövegből törli a 2. és az 5. sor közötti sorokat (határokkal együtt), majd a maradékban minden számjegysorozatot `SZAM` szóra cserél globálisan!",
+                code: "",
+                solution: "sed -r '2,5d; s/[0-9]+/SZAM/g'\n\n# Vagy pipe-pal:\nsed '2,5d' | sed -r 's/[0-9]+/SZAM/g'",
+                explanation: "`2,5d` törli a 2–5. sorokat (3.4.1 fejezet), az ERE `-r` kapcsolóval a `[0-9]+` egy vagy több egymást követő számjegyre illeszkedik, a `g` globálisan cserél."
+            },
+            {
+                id: "p1_4", set: "pred1", badge: "Predikció #1 · Nagyon valószínű",
+                category: "Inode & Kvóta & Limits",
+                question: "Számolja ki, hogy 4 kB-os blokkméret és 64 bites blokkszámok esetén legalább mekkora fájlt kell létrehoznia, hogy legyen duplán indirekt blokkja, és ekkor mennyivel csökken a szabad blokkok száma!",
+                code: "",
+                solution: "Minimális fájlméret: 48 kB + 2048 kB + 1 bájt (= 2096 kB + 1 B)\nSzabad blokkok csökkenése: 528 blokkal",
+                explanation: "64 bit = 8 bájt, így 1 db 4 kB-os blokkba 4096 / 8 = 512 mutató fér. Direkt: 12 × 4 kB = 48 kB. Egyszeresen indirekt: 512 × 4 kB = 2048 kB. Duplán indirekthez kell még legalább +1 bájt. Foglalt blokkok: 12 (direkt adat) + 1 (1× ind. mutatóblokk) + 512 (1× ind. adat) + 1 (2× ind. felső mutatóblokk) + 1 (2× ind. alsó mutatóblokk) + 1 (1 bájt adatblokkja) = 528 blokk."
+            },
+            {
+                id: "p1_5", set: "pred1", badge: "Predikció #1 · Nagyon valószínű",
+                category: "iptables & NAT",
+                question: "Számítógépe az `enp4s0` interfészével csatlakozik a külső, az `enp5s0` interfészével a belső hálózatra (`192.168.50.0/24`). Állítsa be az `enp5s0`-ra a `192.168.50.1/24` IP-címet, engedélyezze a csomagtovábbítást, és ossza meg az internetelérést a belső hálózattal!",
+                code: "",
+                solution: "ifconfig enp5s0 192.168.50.1/24 up\n# (vagy: ip addr add 192.168.50.1/24 dev enp5s0; ip link set enp5s0 up)\necho 1 > /proc/sys/net/ipv4/ip_forward\niptables -t nat -A POSTROUTING -s 192.168.50.0/24 -o enp4s0 -j MASQUERADE",
+                explanation: "Három lépés: 1) belső interfész IP + `up`, 2) kernel IPv4 forwarding engedélyezése, 3) `nat` tábla `POSTROUTING` láncán `MASQUERADE` a kimenő (`-o enp4s0`) interfészre."
+            },
+            {
+                id: "p1_6", set: "pred1", badge: "Predikció #1 · Nagyon valószínű",
+                category: "Syslog & Portok",
+                question: "Melyik fájlba és mit ír be a `sysklogd` esetén, ha azt szeretné, hogy a `mail` szolgáltatás kivételével minden más szolgáltatás `warning` és annál súlyosabb üzeneteit a `/var/log/figyelmeztetes.log` fájlba írja gyorsítótárazás nélkül?",
+                code: "",
+                solution: "A /etc/syslog.conf fájlba:\n*.warning;mail.none /var/log/figyelmeztetes.log",
+                explanation: "A pontosvesszővel választjuk el a különböző kitételeket, `mail.none` kizárja a levelezést, és NEM szabad kötőjelet (`-`) tenni a fájlnév elé, mert az a gyorsítótárazást kapcsolná be."
+            },
+            {
+                id: "p1_7", set: "pred1", badge: "Predikció #1 · Nagyon valószínű",
+                category: "DHCP & SSH",
+                question: "Mit ír a `/etc/dhcp/dhcpd.conf` fájlba ahhoz, hogy a `laborgp1` nevű, `00:1a:2b:3c:4d:5e` MAC-című gép mindig a `192.168.100.50` IP-címet kapja?",
+                code: "",
+                solution: "host laborgp1 {\n    hardware ethernet 00:1a:2b:3c:4d:5e;\n    fixed-address 192.168.100.50;\n}",
+                explanation: "Statikus DHCP hozzárendelés a `host` blokkban, a sorvégi pontosvesszők kötelezőek!"
+            },
+            {
+                id: "p1_8", set: "pred1", badge: "Predikció #1 · Nagyon valószínű",
+                category: "DHCP & SSH",
+                question: "Generáljon Ed25519 kulcspárt SSH-hoz, majd helyezze el a nyilvános kulcsot a `szerver.tilb.sze.hu` gépen a `diak` felhasználóhoz jelszó nélküli belépéshez!",
+                code: "",
+                solution: "ssh-keygen -t ed25519\nssh-copy-id -i ~/.ssh/id_ed25519.pub diak@szerver.tilb.sze.hu",
+                explanation: "A 2026-os jegyzet (123. oldal) kiemeli az `ed25519` kulcsot, a felmásoláshoz pedig a `ssh-copy-id -i` a szabványos parancs."
+            },
+            {
+                id: "p1_9", set: "pred1", badge: "Predikció #1 · Nagyon valószínű",
+                category: "DNS / BIND",
+                question: "Mit ír a BIND konfigurációs fájljába, hogy a `macska.hu` zónát mesterként a `/var/named/macska.hu` fájl alapján szolgálja ki, majd a zónafájlban hogyan adja meg, hogy a `cirmi` gép IPv6 címe `2001:db8:cafe::10`?",
+                code: "",
+                solution: "named.conf (named.conf.local):\nzone \"macska.hu\" {\n    type master;\n    file \"/var/named/macska.hu\";\n};\n\nZónafájlba:\ncirmi IN AAAA 2001:db8:cafe::10",
+                explanation: "IPv6 rekord típusa `AAAA`, zónadefiníció végén a `};` pontosvesszőre figyelni kell!"
+            },
+            {
+                id: "p1_10", set: "pred1", badge: "Predikció #1 · Nagyon valószínű",
+                category: "Apache2 & Rendszer & Licencek",
+                question: "Adja meg a `www.macska.hu` névalapú virtuális webszerver legfontosabb beállításait (alap `ports.conf`, dokumentumgyökér: `/var/www/macska`), majd milyen paranccsal engedélyezi és tölti újra az Apache2-t?",
+                code: "",
+                solution: "<VirtualHost *:80>\n    ServerName www.macska.hu\n    DocumentRoot \"/var/www/macska\"\n</VirtualHost>\n\n# Engedélyezés és újratöltés:\na2ensite www.macska.hu\nsystemctl reload apache2",
+                explanation: "Apache2 v2.4-ben már nincs szükség `NameVirtualHost`-ra; a `ServerName` és a `DocumentRoot` a két alap direktíva, az `a2ensite` létrehozza a symlinket a `sites-enabled`-ben."
+            },
+
+            // ================= VIZSGAPREDIKCIÓ #2 =================
+            {
+                id: "p2_1", set: "pred2", badge: "Predikció #2 · Valószínű",
+                category: "Bash kifejtés & Aritmetika",
+                question: "Mit ír ki az alábbi parancssor?",
+                code: "mkdir kt; cd kt; touch {.,\"\",1,2}{a,b}{1,2}; ls ?a*",
+                solution: "1a1 1a2 2a1 2a2",
+                explanation: "A brace expansion létrehozza többek közt a `.a1`, `.a2`, `a1`, `a2`, `1a1`, `1a2`, `2a1`, `2a2` fájlokat. A `?` joker nem illeszkedik a fájlnév eleji pontra (`.a1` kiesik), és pontosan 1 karaktert követel meg az `a` előtt (`a1` kiesik). Így csak `1a1 1a2 2a1 2a2` marad."
+            },
+            {
+                id: "p2_2", set: "pred2", badge: "Predikció #2 · Valószínű",
+                category: "Bash szkriptek",
+                question: "Írjon `awk` szkriptet (vagy parancssort), amely a `/etc/passwd` alapján kiírja azoknak a felhasználóknak a nevét, akiknek a UID-je 1000 és 65000 közé esik (határokat beleértve), majd a végén a darabszámukat is!",
+                code: "",
+                solution: "#!/usr/bin/awk -f\nBEGIN { FS=\":\"; c=0; }\n{\n    if ($3 >= 1000 && $3 <= 65000) {\n        print $1;\n        c++;\n    }\n}\nEND { print c; }\n\n# Parancssorban:\nawk -F: '$3>=1000 && $3<=65000 {print $1; c++} END {print c}' /etc/passwd",
+                explanation: "A `/etc/passwd` mezőelválasztója a `:`, `$1` a felhasználónév, `$3` a UID. A `BEGIN` fut az elején, az `END` a legvégén (jegyzet 55. oldal)."
+            },
+            {
+                id: "p2_3", set: "pred2", badge: "Predikció #2 · Valószínű",
+                category: "Regex / sed / awk / grep",
+                question: "Írjon parancssort kiterjesztett reguláris kifejezéssel (ERE), amely a `/tmp/rendszamok` fájlból megjeleníti azokat a sorokat, amelyek pontosan egy régi típusú magyar rendszámból állnak (3 angol nagybetű, kötőjel, 3 számjegy, más nem lehet a sorban)!",
+                code: "",
+                solution: "grep -E '^[A-Z]{3}-[0-9]{3}$' /tmp/rendszamok\n\n# Vagy:\negrep '^[A-Z]{3}-[0-9]{3}$' /tmp/rendszamok",
+                explanation: "A `^` a sor eleje, `$` a sor vége, `[A-Z]{3}` pontosan 3 nagybetű, `[0-9]{3}` pontosan 3 számjegy. Aposztróffal védjük a shelltől!"
+            },
+            {
+                id: "p2_4", set: "pred2", badge: "Predikció #2 · Nagyon valószínű",
+                category: "Inode & Kvóta & Limits",
+                question: "Állítsa be a `pam_limits` segítségével, hogy a `diakok` csoport tagjai egyszerre legfeljebb 50 folyamatot futtathassanak (kemény korlát), és a `bela` felhasználó legfeljebb 300 másodperc CPU-időt használhasson (puha és kemény korlát is). Melyik fájlba, mit ír be?",
+                code: "",
+                solution: "A /etc/security/limits.conf fájlba:\n@diakok hard nproc 50\nbela - cpu 5",
+                explanation: "A csoport elé `@` kell, a `-` egyszerre állít soft és hard limitet. **VIGYÁZAT**: a `limits.conf`-ban a `cpu` **percben** van (300 mp = 5 perc)!"
+            },
+            {
+                id: "p2_5", set: "pred2", badge: "Predikció #2 · Nagyon valószínű",
+                category: "iptables & NAT",
+                question: "Irányítsa át az `eno1` külső interfészre érkező 80-as TCP portú kéréseket a belső `10.0.0.20` gép `8080`-as portjára, továbbá írjon szabályt az `INPUT` láncra, hogy a már felépült kapcsolatok ne szakadjanak meg!",
+                code: "",
+                solution: "iptables -t nat -A PREROUTING -i eno1 -p tcp --dport 80 -j DNAT --to-destination 10.0.0.20:8080\niptables -A INPUT -m state --state RELATED,ESTABLISHED -j ACCEPT",
+                explanation: "DNAT (port forward) mindig a `nat` tábla `PREROUTING` láncában van! A fennálló kapcsolatok védelme: `-m state --state RELATED,ESTABLISHED -j ACCEPT`."
+            },
+            {
+                id: "p2_6", set: "pred2", badge: "Predikció #2 · Valószínű",
+                category: "Syslog & Portok",
+                question: "Milyen paranccsal deríti ki, melyik program figyel a 443-as TCP porton, és mi a TCP wrapper (`tcpd`) engedélyezési sorrendje?",
+                code: "",
+                solution: "Parancs: fuser -vn tcp 443\n\nTCP wrapper sorrend:\n1. /etc/hosts.allow – ha szerepel benne -> engedélyezett.\n2. /etc/hosts.deny – ha az előzőben nem, de ebben szerepel -> tiltott.\n3. Ha egyikben sem szerepel -> engedélyezett.",
+                explanation: "Jegyzet 108. és 110. oldal."
+            },
+            {
+                id: "p2_7", set: "pred2", badge: "Predikció #2 · Nagyon valószínű",
+                category: "ProFTPd / Samba / Squid / Postfix",
+                question: "Hol található a ProFTPd konfigurációs fájlja? Mit eredményez benne a `DefaultRoot ~` és a `DelayEngine on`, és hova kell beírni a `root` felhasználót FTP tiltáshoz?",
+                code: "",
+                solution: "• Konfig fájl: /etc/proftpd/proftpd.conf\n• DefaultRoot ~: a felhasználót a saját home könyvtárába zárja (nem tud feljebb lépni a fájlrendszerben).\n• DelayEngine on: véletlenszerű késleltetést ad a bejelentkezési válaszidőhöz (megakadályozza a felhasználónevek kipuhatolását / remote user enumeration).\n• Tiltás: /etc/ftpusers fájlba kell beírni a root nevet.",
+                explanation: "Jegyzet 127–129. oldal."
+            },
+            {
+                id: "p2_8", set: "pred2", badge: "Predikció #2 · Valószínű",
+                category: "DNS / BIND",
+                question: "A `193.224.130.0/24` hálózat reverse DNS zónafájljában hogyan adja meg, hogy a `193.224.130.165` IP-cím a `web.tilb.sze.hu` géphez tartozik? Mi a zóna neve a `named.conf`-ban?",
+                code: "",
+                solution: "Zónanév a named.conf-ban: 130.224.193.in-addr.arpa\n\nZónafájl sor:\n165 IN PTR web.tilb.sze.hu.",
+                explanation: "Reverse DNS-nél az oktettek megfordulnak az `in-addr.arpa` ág alatt, a rekord típusa `PTR`, és a cél FQDN végén kötelező a lezáró pont (`.`)."
+            },
+            {
+                id: "p2_9", set: "pred2", badge: "Predikció #2 · Valószínű",
+                category: "Apache2 & Rendszer & Licencek",
+                question: "Mit eredményez az Apache2 `security.conf`-ban a `ServerTokens Prod` és a `ServerSignature Off`, és milyen paranccsal engedélyezi a felhasználói honlapokat?",
+                code: "",
+                solution: "• ServerTokens Prod: a HTTP válasz fejlécében csak a legkevesebb információ (csupán Apache, verzió és OS nélkül) jelenik meg.\n• ServerSignature Off: a szerver által generált oldalakon (hibaoldalak, könyvtárlisták) nem jelenik meg a szerver neve/lábléce.\n• Felhasználói honlapok engedélyezése: a2enmod userdir",
+                explanation: "Jegyzet 143–144. oldal és 2025-ös 2. ZH A/8."
+            },
+            {
+                id: "p2_10", set: "pred2", badge: "Predikció #2 · Nagyon valószínű",
+                category: "ProFTPd / Samba / Squid / Postfix",
+                question: "Mit eredményez a Postfix konfigurációs fájljában (`/etc/postfix/main.cf`) a `mydestination = kutya.hu` és a `mynetworks = 192.168.10.0/24` beállítás?",
+                code: "",
+                solution: "• mydestination = kutya.hu: a szerver a <felhasználónév>@kutya.hu címekre érkező leveleket fogadja (helyi kézbesítésre).\n• mynetworks = 192.168.10.0/24: a szerver a 192.168.10.0/24 hálózatba tartozó kliensektől vesz át levelet kézbesítésre/továbbításra.",
+                explanation: "2025-ös 2. ZH A/9 és B/9 javítókulcsok."
+            },
+
+            // ================= VIZSGAPREDIKCIÓ #3 =================
+            {
+                id: "p3_1", set: "pred3", badge: "Predikció #3 · Valószínű",
+                category: "Bash kifejtés & Aritmetika",
+                question: "Mit ír ki az alábbi két parancssor?",
+                code: "a) A=2,4; B=$((A+3)); echo $A $((A)) $B\nb) echo \"ABBBC\" | sed -r 's/B*/X/g'",
+                solution: "a) 2,4 4 7\nb) XAXCX",
+                explanation: "a) `A` string `\"2,4\"`, `$((A))` a vessző operátor miatt `4`, `$((A+3))` -> `$((2,4+3))` -> `7`. b) A `B*` 0 vagy több B-re illeszkedik: `A` előtt üres -> `X`, marad `A`, `BBB` -> `X`, marad `C`, `C` után üres -> `X` (ld. 2025-ös ZH1 A/4!)."
+            },
+            {
+                id: "p3_2", set: "pred3", badge: "Predikció #3 · Valószínű",
+                category: "Bash szkriptek",
+                question: "Írjon bash shell szkriptet, amely az aktuális könyvtárban lévő összes `.htm` végződésű fájlt átnevezi `.html` végződésűre (szóközös fájlnevek esetén se hibázzon)!",
+                code: "",
+                solution: "#!/bin/bash\nfor i in *.htm\ndo\n    to=$(echo \"$i\" | sed 's/\\.htm$/.html/')\n    if [ \"$i\" != \"$to\" ]; then\n        mv \"$i\" \"$to\"\n    fi\ndone",
+                explanation: "A változókat idézőjelek (`\"$i\"`, `\"$to\"`) közé tesszük a szóközös fájlnevek védelme miatt, a `\\.htm$` pedig pontosan a végződést cseréli (jegyzet 60. oldal)."
+            },
+            {
+                id: "p3_3", set: "pred3", badge: "Predikció #3 · Valószínű",
+                category: "Regex / sed / awk / grep",
+                question: "a) Írjon parancssort, amely a `/var/log/syslog` fájlból azokat a sorokat jeleníti meg, amelyek NEM tartalmazzák a `cron` szót.\nb) Mit csinál a `find / -perm /4000 2>/dev/null` parancs?",
+                code: "",
+                solution: "a) grep -v \"cron\" /var/log/syslog\nb) Megkeresi az egész fájlrendszerben a setuid bittel rendelkező bejegyzéseket, a hibaüzeneteket (pl. hozzáférés megtagadva) a /dev/null-ba irányítva.",
+                explanation: "`grep -v` invertálja a találatot; a `find -perm /4000` a 4000-es (setuid) jogosultságbitet keresi (jegyzet 57–59. oldal)."
+            },
+            {
+                id: "p3_4", set: "pred3", badge: "Predikció #3 · Nagyon valószínű",
+                category: "Inode & Kvóta & Limits",
+                question: "Számolja ki, hogy 8 kB-os blokkméret és 64 bites blokkszámok esetén legfeljebb mekkora fájlt tud létrehozni úgy, hogy még NE legyen duplán indirekt blokkja, és ekkor hány blokkal csökken a szabad blokkok száma!",
+                code: "",
+                solution: "Maximális fájlméret: 8288 kB (96 kB + 8192 kB)\nSzabad blokkok csökkenése: 1037 blokkal",
+                explanation: "64 bit = 8 B -> 1 blokkba 8192 / 8 = 1024 mutató fér. Direkt: 12 × 8 kB = 96 kB. Egyszeresen indirekt: 1024 × 8 kB = 8192 kB. Összesen: 8288 kB. Blokkok: 12 (direkt) + 1 (mutatóblokk) + 1024 (indirekt adat) = 1037 blokk."
+            },
+            {
+                id: "p3_5", set: "pred3", badge: "Predikció #3 · Valószínű",
+                category: "iptables & NAT",
+                question: "a) Dobja el a `FORWARD` láncon az összes második és további IP töredéket!\nb) Utasítsa vissza (ICMP hibaüzenettel) az `enp5s0f1` interfészen a saját gépre érkező új FTP kapcsolatfelépítéseket (a fennállók ne szakadjanak meg)!",
+                code: "",
+                solution: "a) iptables -A FORWARD -f -j DROP\nb) iptables -A INPUT -i enp5s0f1 -p tcp --dport 21 --syn -j REJECT",
+                explanation: "`-f` a 2. és további töredékekre illeszkedik; a `REJECT` küld ICMP visszajelzést (ellentétben a `DROP`-pal), a `--syn` csak az új kapcsolatfelépítést szűri (jegyzet 97. oldal)."
+            },
+            {
+                id: "p3_6", set: "pred3", badge: "Predikció #3 · Valószínű",
+                category: "Syslog & Portok",
+                question: "a) Melyik paranccsal irányítaná az Apache `/var/log/apache2/access.log` új sorait folyamatosan a syslogba `local4.info` besorolással?\nb) Mi a `syslog-ng` konfigurációs fájljának 3 fő szerkezeti része?",
+                code: "",
+                solution: "a) tail -n0 -f /var/log/apache2/access.log | logger -p local4.info\nb) 1. options (szerver beállítások), 2. deklarációs rész (source, destination, filter), 3. log (források, szűrők és célok összerendelése).",
+                explanation: "Jegyzet 102. és 106. oldal."
+            },
+            {
+                id: "p3_7", set: "pred3", badge: "Predikció #3 · Valószínű",
+                category: "DHCP & SSH",
+                question: "Mit jelentenek az `/etc/ssh/sshd_config`-ban a `PermitRootLogin no` és `UsePAM yes` sorok? Hogyan másolja át titkosítva a helyi `vizsga.pdf` fájlt a `teszt.tilb.sze.hu` gép `diak` felhasználójának home könyvtárába?",
+                code: "",
+                solution: "• PermitRootLogin no: tiltja a közvetlen root SSH belépést.\n• UsePAM yes: engedélyezi a PAM alapú (jelszavas) azonosítást.\n• Másolás: scp vizsga.pdf diak@teszt.tilb.sze.hu:~/",
+                explanation: "Jegyzet 124–126. oldal."
+            },
+            {
+                id: "p3_8", set: "pred3", badge: "Predikció #3 · Valószínű",
+                category: "DNS / BIND",
+                question: "a) Mi a különbség a rekurzív (`recursive`) és az iteratív (`iterative`) DNS lekérdezés között?\nb) Mit kell MINDIG megtenni a DNS zónafájl SOA rekordjában a fájl módosításakor, és miért?",
+                code: "",
+                solution: "a) Rekurzív: a kliens a helyi DNS szervertől kész választ vár (a szerver végzi el a teljes keresést). Iteratív: a névszerverek közötti lekérdezés, ahol ha a megkérdezett szerver nem ismeri a választ, csak a következő szintre utaló hivatkozást (referral) ad vissza.\nb) A Serial (verziószám) mezőt növelni kell, különben a Slave szerverek nem veszik észre a módosítást és nem végeznek zónatranszfert.",
+                explanation: "Jegyzet 115–116. és 119. oldal."
+            },
+            {
+                id: "p3_9", set: "pred3", badge: "Predikció #3 · Közepes",
+                category: "ProFTPd / Samba / Squid / Postfix",
+                question: "Melyik paranccsal ellenőrzi az `/etc/samba/smb.conf` szintaktikáját, és melyik paranccsal ad hozzá egy meglévő Linux felhasználót (`pista`) a Samba felhasználóihoz?",
+                code: "",
+                solution: "• Ellenőrzés: testparm /etc/samba/smb.conf\n• Felhasználó felvétele: smbpasswd -a pista",
+                explanation: "Jegyzet 130. és 136. oldal."
+            },
+            {
+                id: "p3_10", set: "pred3", badge: "Predikció #3 · Valószínű",
+                category: "Apache2 & Rendszer & Licencek",
+                question: "Hasonlítsa össze a GNU GPL és a BSD licenceket, valamint írja le röviden az OpenBSD kétszintű particionálását!",
+                code: "",
+                solution: "• GPL vs BSD: Mindkettő szabad szoftver licenc, de a GPL copyleftes (a származékos műnek is szabad szoftvernek kell maradnia), míg a BSD permisszív (a származékos termék nem feltétlenül marad szabad/nyílt).\n• OpenBSD particionálás: 1. szint az fdisk (ezt más OS-ek is látják), 2. szint a disklabel (ez osztja tovább az OpenBSD partíciót, más OS-ek nem látják).",
+                explanation: "2025-ös 2. ZH A/10 és B/10 javítókulcsok."
+            },
+
+            // ================= VIZSGAPREDIKCIÓ #4 =================
+            {
+                id: "p4_1", set: "pred4", badge: "Predikció #4 · Nagyon valószínű",
+                category: "Bash kifejtés & Aritmetika",
+                question: "Mit ír ki az alábbi parancssor?",
+                code: "mkdir kt; cd kt; mkdir -p {a,.}/{10,2}{0,}; ls | sort -n",
+                solution: "a\n2\n10\n20\n100",
+                explanation: "A `kt`-ben létrejönnek: `a`, `100`, `10`, `20`, `2`. Numerikus rendezésnél (`sort -n`) a nem szám típusú string (`a`) 0-nak számít, így legelőre kerül, utána növekvő számsorrendben: `2`, `10`, `20`, `100`."
+            },
+            {
+                id: "p4_2", set: "pred4", badge: "Predikció #4 · Valószínű",
+                category: "Bash szkriptek",
+                question: "Írjon bash shell szkriptet, amely ha kevesebb mint 1 paramétert kap, hibaüzenettel és `1`-es visszatérési értékkel kilép, különben sorszámozva (`1.: <param1>`, `2.: <param2>`, ...) kiírja a paramétereit!",
+                code: "",
+                solution: "#!/bin/bash\nif [ $# -lt 1 ]; then\n    echo \"Nincs megadva paraméter!\"\n    exit 1\nfi\nn=1\nfor i in \"$@\"\ndo\n    echo \"$n.: $i\"\n    n=$((n+1))\ndone",
+                explanation: "`$#` a paraméterek száma, `\"$@\"` (vagy `$*`) a paraméterlista (jegyzet 42. és 62. oldal)."
+            },
+            {
+                id: "p4_3", set: "pred4", badge: "Predikció #4 · Valószínű",
+                category: "Regex / sed / awk / grep",
+                question: "Írjon parancssort, amely a `/etc/passwd` fájlból kiírja azon felhasználók nevét, akiknek a shellje `/bin/bash`, majd fordított ABC sorrendbe rendezi őket!",
+                code: "",
+                solution: "cat /etc/passwd | awk -F \\: '/:\\/bin\\/bash$/ {print $1}' | sort -r\n\n# Vagy:\nawk -F: '$7 == \"/bin/bash\" {print $1}' /etc/passwd | sort -r",
+                explanation: "2025-ös 1. ZH B/3 + `sort -r` (fordított lexikografikus rendezés)."
+            },
+            {
+                id: "p4_4", set: "pred4", badge: "Predikció #4 · Nagyon valószínű",
+                category: "Inode & Kvóta & Limits",
+                question: "a) Milyen hibák vannak az `/etc/fstab` alábbi sorában? Javítsa ki!\nb) Melyik paranccsal állítja be a `diak` felhasználó kvótáját, és melyikkel a grace period időtartamot?",
+                code: "/dev/sda3 /home ext4 defaults, userquota, grpquota 0 2",
+                solution: "a) Helyesen: /dev/sda3 /home ext4 defaults,usrquota,grpquota 0 2\n   (Hibák: a vesszők után NEM lehet szóköz, és nem userquota, hanem usrquota!)\nb) Felhasználói kvóta: edquota -u diak\n   Grace period: edquota -t",
+                explanation: "Jegyzet 76–77. oldal, 2025-ös 1. ZH A/5 és B/5."
+            },
+            {
+                id: "p4_5", set: "pred4", badge: "Predikció #4 · Valószínű",
+                category: "iptables & NAT",
+                question: "a) Engedélyezze az `INPUT` láncon a `00:11:22:aa:bb:cc` MAC-címről érkező ICMP csomagokat, de dobja el az összes többi beérkező ICMP csomagot!\nb) Naplózza a `FORWARD` láncon áthaladó TCP SYN csomagokat `\"WEB_SYN: \"` előtaggal! Mi történik a csomaggal a `LOG` szabály után?",
+                code: "",
+                solution: "a)\niptables -A INPUT -m mac --mac-source 00:11:22:aa:bb:cc -p icmp -j ACCEPT\niptables -A INPUT -p icmp -j DROP\n\nb)\niptables -A FORWARD -p tcp --syn -j LOG --log-prefix \"WEB_SYN: \"\nA LOG nem termináló target, így a csomag feldolgozása NEM áll meg, hanem továbbhalad a lánc következő szabályaira.",
+                explanation: "Jegyzet 92. és 96–97. oldal."
+            },
+            {
+                id: "p4_6", set: "pred4", badge: "Predikció #4 · Valószínű",
+                category: "Syslog & Portok",
+                question: "Mit ír az `/etc/syslog.conf` fájlba, hogy minden naplóüzenetet elküldjön a `log.tilb.sze.hu` szerverre? Milyen porton/protokollon érkeznek ezek, és milyen kapcsolóval kell elindítani a fogadó `syslogd`-t?",
+                code: "",
+                solution: "• /etc/syslog.conf: *.* @log.tilb.sze.hu\n• Protokoll/port: UDP/514\n• Fogadó kapcsoló: -r",
+                explanation: "Jegyzet 102. oldal."
+            },
+            {
+                id: "p4_7", set: "pred4", badge: "Predikció #4 · Valószínű",
+                category: "DHCP & SSH",
+                question: "Írjon `dhcpd.conf` `subnet` blokkot a `192.168.20.0/24` hálózatra (tartomány: `.100`–`.200`, átjáró: `.1`, DNS: `192.168.20.1`, alap bérleti idő: 30 perc). Melyik fájlban állítja be, hogy csak az `enp5s0` interfészen szolgáltasson?",
+                code: "",
+                solution: "/etc/dhcp/dhcpd.conf:\ndefault-lease-time 1800;\nsubnet 192.168.20.0 netmask 255.255.255.0 {\n    range 192.168.20.100 192.168.20.200;\n    option routers 192.168.20.1;\n    option domain-name-servers 192.168.20.1;\n}\n\nInterfész beállítás (/etc/default/isc-dhcp-server):\nINTERFACESv4=\"enp5s0\"",
+                explanation: "30 perc = 1800 mp (jegyzet 111–112. oldal)."
+            },
+            {
+                id: "p4_8", set: "pred4", badge: "Predikció #4 · Valószínű",
+                category: "DNS / BIND",
+                question: "Debian Linux alatt melyik 3 fájl határozza meg:\n1) a névfeloldás sorrendjét (helyi fájl vs DNS),\n2) a statikus IP – hosztnév párokat,\n3) a lekérdezendő DNS szerverek IP-címeit?",
+                code: "",
+                solution: "1) /etc/nsswitch.conf (hosts: files dns)\n2) /etc/hosts\n3) /etc/resolv.conf (nameserver ...)",
+                explanation: "Jegyzet 115. oldal (vigyázat: a régi `/etc/host.conf` már nem befolyásolja a sorrendet!)."
+            },
+            {
+                id: "p4_9", set: "pred4", badge: "Predikció #4 · Nagyon valószínű",
+                category: "DNS / BIND",
+                question: "A `cica.hu` zónafájljában állítsa be, hogy a `mail1` gép IPv4 címe `198.51.100.5`, a `valaki@cica.hu` leveleket elsődlegesen (10) `mail1.cica.hu`, másodlagosan (20) `backup.isp.hu` fogadja, és a `webmail.cica.hu` a `mail1.cica.hu` álneve legyen!",
+                code: "",
+                solution: "@       IN MX    10 mail1.cica.hu.\n@       IN MX    20 backup.isp.hu.\nmail1   IN A     198.51.100.5\nwebmail IN CNAME mail1.cica.hu.",
+                explanation: "MX-nél kisebb szám = nagyobb prioritás; FQDN-ek végén kötelező a `.` (lezáró pont)."
+            },
+            {
+                id: "p4_10", set: "pred4", badge: "Predikció #4 · Nagyon valószínű",
+                category: "ProFTPd / Samba / Squid / Postfix",
+                question: "Hogyan állítja be a Squid-et transzparens proxyként a 3128-as portra, és mi szükséges még hálózati/tűzfal oldalon, hogy a kliensek böngészőjében ne kelljen proxyt beállítani?",
+                code: "",
+                solution: "• /etc/squid/squid.conf: http_port 3128 transparent\n• Tűzfal oldalon: az átjárón iptables (nat tábla, PREROUTING lánc) segítségével a kimenő 80-as TCP portú HTTP forgalmat át kell irányítani (REDIRECT --to-port 3128 vagy DNAT) a Squid 3128-as portjára.",
+                explanation: "Jegyzet 17.1 fejezet és 2023-as 2. ZH 10. feladat."
+            },
+
+            // ================= VIZSGAPREDIKCIÓ #5 =================
+            {
+                id: "p5_1", set: "pred5", badge: "Predikció #5 · Valószínű",
+                category: "Bash kifejtés & Aritmetika",
+                question: "Mit ír ki az alábbi parancssor?",
+                code: "X=4; Y=alma; echo '$X' \"$X\" ${Y}fa $((X**2/3)) $((10%4))",
+                solution: "$X 4 almafa 5 2",
+                explanation: "Aposztróf (`'$X'`) nem helyettesít változót; idézőjel (`\"$X\"`) igen; `${Y}fa` elválasztja a változónevet a toldaléktól (`almafa`); `4**2/3 = 16/3 = 5` (egész osztás); `10%4 = 2`."
+            },
+            {
+                id: "p5_2", set: "pred5", badge: "Predikció #5 · Nagyon valószínű",
+                category: "Bash szkriptek",
+                question: "Írjon bash shell szkriptet, amely megszámolja, hogy a paraméterként kapott könyvtárban hány olyan könyvtár van, amelynek a nevében szerepel a `teszt` szó, és a felhasználó számára listázható (olvasható), de NEM módosítható (nem írható)!",
+                code: "",
+                solution: "#!/bin/bash\nn=0\nfor d in \"$1\"/*teszt*\ndo\n    if [ -d \"$d\" -a -r \"$d\" -a ! -w \"$d\" ]; then\n        n=$((n+1))\n    fi\ndone\necho $n",
+                explanation: "A 2026-os 1. ZH 7. feladatának közvetlen párja: `-d` könyvtár, `-r` listázható, `! -w` nem módosítható, `-a` logikai ÉS."
+            },
+            {
+                id: "p5_3", set: "pred5", badge: "Predikció #5 · Valószínű",
+                category: "Regex / sed / awk / grep",
+                question: "Írjon kiterjesztett reguláris kifejezést (ERE), amely a `[0, 1]` intervallumba eső hatásfokra illeszkedik (elfogadja a `0`-t, az `1`-et, és a `0,` kezdetű tizedestörteket, ahol legalább egy tizedesjegy van és az utolsó jegy nem `0`; a sorban más nem szerepelhet)!",
+                code: "",
+                solution: "^(0|1|0,[0-9]*[1-9])$",
+                explanation: "A zárójelezés KÖTELEZŐ a `^` és `$` miatt, mert a `|` (vagy) prioritása kisebb az egymásután írásénál (jegyzet 49–50. oldal)."
+            },
+            {
+                id: "p5_4", set: "pred5", badge: "Predikció #5 · Valószínű",
+                category: "Inode & Kvóta & Limits",
+                question: "a) Mi a két fő korlátja a hard linknek a szimbolikus (soft) linkkel szemben? Hogyan hoz létre szimbolikus linket a `/var/www/site` könyvtárra `/tmp/web` néven?\nb) Mit jelent a `chmod 4755 program` első számjegye (`4`), és mit jelentenek az `r`, `w`, `x` jogok egy könyvtárnál?",
+                code: "",
+                solution: "a) Hard link csak egy partíción belül készíthető, és könyvtárra nem hozható létre (végtelen rekurzió elkerülése).\n   Parancs: ln -s /var/www/site /tmp/web\nb) 4 = setuid bit.\n   Könyvtárnál: r = listázás, w = módosítás (fájlok létrehozása/törlése), x = tartalom elérése / belépés (seek).",
+                explanation: "Jegyzet 71. és 74. oldal."
+            },
+            {
+                id: "p5_5", set: "pred5", badge: "Predikció #5 · Valószínű",
+                category: "iptables & NAT",
+                question: "a) Írjon tűzfalszabályt, amely az `INPUT` láncon eldobja az összes olyan TCP szegmenst, amelyben a `SYN` és a `FIN` bitek egyszerre vannak beállítva!\nb) Állítsa az `INPUT` és a `FORWARD` lánc alapértelmezett irányelvét (policy) eldobásra!",
+                code: "",
+                solution: "a) iptables -A INPUT -p tcp --tcp-flags SYN,FIN SYN,FIN -j DROP\nb) iptables -P INPUT DROP\n   iptables -P FORWARD DROP",
+                explanation: "Jegyzet 95. és 98. oldal."
+            },
+            {
+                id: "p5_6", set: "pred5", badge: "Predikció #5 · Valószínű",
+                category: "Syslog & Portok",
+                question: "a) Melyik paranccsal indítja újra `systemd` alatt az `ssh` szolgáltatást, és melyikkel nézi meg a mai napon keletkezett naplóbejegyzéseket (`journalctl`)?\nb) Mit jelent a `/etc/syslog.conf` fájlban a `*.=err /var/log/hiba.log` sor?",
+                code: "",
+                solution: "a) systemctl restart ssh\n   journalctl --since=today (a jegyzetben -since=today is szerepel)\nb) Minden facilityből pontosan err (hiba) prioritású üzeneteket ír a /var/log/hiba.log fájlba (a súlyosabbakat, pl. crit, alert, emerg, NEM).",
+                explanation: "Jegyzet 19. és 101. oldal."
+            },
+            {
+                id: "p5_7", set: "pred5", badge: "Predikció #5 · Valószínű",
+                category: "ProFTPd / Samba / Squid / Postfix",
+                question: "Mit eredményez a ProFTPd konfigurációjában a `UserAlias anonymous ftp` és a `DisplayChdir .message true` beállítás, valamint hogyan tiltja le a `bela` felhasználó FTP hozzáférését?",
+                code: "",
+                solution: "• UserAlias anonymous ftp: az anonymous bejelentkezést az ftp rendszerfelhasználóhoz rendeli.\n• DisplayChdir .message true: a könyvtárba való első belépéskor megjeleníti az ottani .message fájl tartalmát.\n• Tiltás: a bela felhasználónevet beírjuk a /etc/ftpusers fájlba.",
+                explanation: "Jegyzet 127–128. oldal."
+            },
+            {
+                id: "p5_8", set: "pred5", badge: "Predikció #5 · Valószínű",
+                category: "DNS / BIND",
+                question: "a) Melyik szállítási rétegbeli protokollt használják a Master és Slave DNS szerverek a zónatranszferhez, és melyik direktívával engedélyezzük a `named.conf`-ban a `193.224.128.89` Slave szervernek a zóna letöltését?\nb) Miért fontos a lezáró pont (`.`) a zónafájlban szereplő teljes domain nevek végén?",
+                code: "",
+                solution: "a) TCP protokoll (53-as port); direktíva: allow-transfer { 193.224.128.89; };\nb) Lezáró pont nélkül a BIND hozzáfűzi a név végéhez az aktuális zóna nevét (pl. ns.tilb.sze.hu.tilb.sze.hu.).",
+                explanation: "Jegyzet 117–119. oldal."
+            },
+            {
+                id: "p5_9", set: "pred5", badge: "Predikció #5 · Valószínű",
+                category: "Apache2 & Rendszer & Licencek",
+                question: "a) Mire való az Apache2-ben a `KeepAlive On` és a `MaxRequestWorkers` direktíva?\nb) Melyik két könyvtárban kezeli Debian alatt az Apache2 a virtuális szervereket, és mi köti össze őket?",
+                code: "",
+                solution: "a) KeepAlive On: egy TCP kapcsolaton belül több HTTP kérés is kiszolgálható; MaxRequestWorkers: az egyidejűleg kiszolgált HTTP kérések maximális száma.\nb) /etc/apache2/sites-available (definíciók) és /etc/apache2/sites-enabled (aktívak), utóbbiban szimbolikus linkek (softlinkek) mutatnak az előbbi fájlokra (a2ensite).",
+                explanation: "Jegyzet 139–144. oldal."
+            },
+            {
+                id: "p5_10", set: "pred5", badge: "Predikció #5 · Valószínű",
+                category: "Apache2 & Rendszer & Licencek",
+                question: "a) Mi a különbség az `apt-get remove <csomag>` és az `apt-get remove --purge <csomag>` között?\nb) Milyen `ulimit` paranccsal kérdezhetők le az aktuális korlátozások, és hogyan korlátozható a processzoridő 60 másodpercre?",
+                code: "",
+                solution: "a) A --purge a csomag konfigurációs fájljait is eltávolítja.\nb) Lekérdezés: ulimit -a; CPU-idő korlátozás: ulimit -t 60.",
+                explanation: "Jegyzet 17. és 77–78. oldal."
+            },
+
+            // ================= EXTRA KORÁBBI ZH-KÉRDÉSEK (15 DB) =================
+            {
+                id: "zh_1", set: "zh", badge: "ZH1-2026 #1",
+                category: "Bash kifejtés & Aritmetika",
+                question: "Mit ír ki az alábbi parancssor?",
+                code: "A=$((2**3)); B=A/3; C=5/7; echo $A $B $((B)) C $((A+C))",
+                solution: "8 A/3 2 C 8",
+                explanation: "`$((2**3))` = `8`; `$B` stringként `A/3`; `$((B))` kiértékeli `8/3` egész osztást (`2`); `C` sima szöveg; `$((A+C))` = `$((8 + 5/7))` = `8 + 0` = `8` (mert bash-ban egész osztás van, `5/7 = 0`!)."
+            },
+            {
+                id: "zh_2", set: "zh", badge: "ZH1-2023 #1",
+                category: "Bash kifejtés & Aritmetika",
+                question: "Mit ír ki az alábbi parancssor?",
+                code: "A=2**3; B=$((A/3)); C=$((9%5)); echo $A B ${B} $C $((C,3))",
+                solution: "2**3 B 2 4 3",
+                explanation: "`A` string (`2**3`), `$((A/3))` = `8/3` = `2` (egész osztás), `9%5` = `4`, `$((C,3))` a vessző operátor miatt `3`."
+            },
+            {
+                id: "zh_3", set: "zh", badge: "ZH1-2023 #2",
+                category: "Bash kifejtés & Aritmetika",
+                question: "Mit ír ki az alábbi parancssor? (Az esetleges hibaüzenetekkel NE foglalkozzon.)",
+                code: "mkdir kt; cd kt; touch {.,\"\",1,2,3}{1,/,3}{1,2} 2>/dev/null; ls ??",
+                solution: "11 12 31 32",
+                explanation: "A `/` miatt hibás fájlok nem jönnek létre, a `.` elejűekre nem illeszkedik `??`, az `\"\"` + `{1,3}` + `{1,2}` adja a kétkarakteres `11 12 31 32` fájlokat."
+            },
+            {
+                id: "zh_4", set: "zh", badge: "ZH1-2026 #4",
+                category: "Regex / sed / awk / grep",
+                question: "Írjon reguláris kifejezést (ERE), amely lázmérőről leolvasott nem életveszélyes lázértékekre illeszkedik (legalább 38 fok, de legfeljebb 40 fok), ha a kijelzőn egy példa érték: `39.10`.",
+                code: "",
+                solution: "3[89]\\.[0-9]{2}|40\\.00\n\n# Teljes sorra:\n^(3[89]\\.[0-9]{2}|40\\.00)$",
+                explanation: "A pontot védeni kell (`\\.`), a 38.00–39.99 tartományt a `3[89]\\.[0-9]{2}`, a pontosan 40.00-t a `40\\.00` fedi le."
+            },
+            {
+                id: "zh_5", set: "zh", badge: "ZH1-2026 #3",
+                category: "Regex / sed / awk / grep",
+                question: "Jelenítse meg a `/tmp/proba` fájl tartalmából a 4–8. sorokat!",
+                code: "",
+                solution: "head -n 8 /tmp/proba | tail -n 5\n\n# Vagy:\nsed -n '4,8p' /tmp/proba",
+                explanation: "Az első 8 sorból (`head -n 8`) az utolsó 5-öt (`tail -n 5`) kiírva pontosan a 4., 5., 6., 7., 8. sorokat kapjuk."
+            },
+            {
+                id: "zh_6", set: "zh", badge: "ZH1-2026 #6",
+                category: "Regex / sed / awk / grep",
+                question: "Írjon parancssort, amely kiír minden 70 és 800 közötti 7-tel és 11-gyel is osztható számot!",
+                code: "",
+                solution: "seq 77 77 770",
+                explanation: "7 és 11 legkisebb közös többszöröse 77; a `seq` 3 paraméterrel `<kezdő> <lépésköz> <vég>` formátumban működik."
+            },
+            {
+                id: "zh_7", set: "zh", badge: "ZH1-2024 #6",
+                category: "Regex / sed / awk / grep",
+                question: "Írjon parancssort, amely a bemenetére érkező szövegben egyetlen `A` betűvel helyettesít minden olyan angol kisbetűkből álló szót, amiben szerepel az, hogy `alma`.",
+                code: "",
+                solution: "sed 's/[a-z]*alma[a-z]*/A/g'",
+                explanation: "Az `[a-z]*alma[a-z]*` illeszkedik az `alma` elé és mögé írt tetszőleges angol kisbetűkre is, így az egész szót lecseréli."
+            },
+            {
+                id: "zh_8", set: "zh", badge: "ZH1-2023 #4",
+                category: "Regex / sed / awk / grep",
+                question: "Mit ír ki az alábbi parancssor?",
+                code: "echo \"BCCCD\" | tr -s \"C\"",
+                solution: "BCD",
+                explanation: "A `tr -s` (squeeze) az egymás melletti ismétlődő `C` karaktereket egyetlen `C`-re vonja össze."
+            },
+            {
+                id: "zh_9", set: "zh", badge: "ZH1-2025 A #3",
+                category: "Regex / sed / awk / grep",
+                question: "Írjon parancssort, amely a rendszer azon felhasználóinak a nevét jeleníti meg, akiknek a UID-je és a GID-je eltérő!",
+                code: "",
+                solution: "cat /etc/passwd | awk -F \\: '{ if ($3 != $4) print $1}'",
+                explanation: "A `/etc/passwd` 3. mezője a UID (`$3`), 4. mezője a GID (`$4`), 1. mezője a felhasználónév (`$1`)."
+            },
+            {
+                id: "zh_10", set: "zh", badge: "ZH1-2023 #5",
+                category: "Inode & Kvóta & Limits",
+                question: "A `pam_limits` segítségével állítsa be, hogy a `bela` felhasználó ne tudjon 10 MB-nál nagyobb fájlt létrehozni! (Milyen fájlba, mit ír be?)",
+                code: "",
+                solution: "A /etc/security/limits.conf fájlba:\nbela hard fsize 10240",
+                explanation: "Az `fsize` mértékegysége kB, ezért 10 MB = 10 × 1024 = 10240."
+            },
+            {
+                id: "zh_11", set: "zh", badge: "ZH1-2024 #5",
+                category: "Inode & Kvóta & Limits",
+                question: "Állítsa be, hogy a bejelentkezett felhasználó (ezután indított) folyamatai legfeljebb 30 másodperc processzoridőt használhassanak fel!",
+                code: "",
+                solution: "ulimit -t 30",
+                explanation: "Az `ulimit -t` a maximális CPU-időt másodpercben állítja be."
+            },
+            {
+                id: "zh_12", set: "zh", badge: "ZH1-2026 #10",
+                category: "iptables & NAT",
+                question: "Írjon tűzfalszabályt, amely a `10.10.10.0/24` hálózatbeli gépek számára engedélyezi a `https://www.tilb.sze.hu` oldalhoz való kapcsolódást!",
+                code: "",
+                solution: "iptables -A FORWARD -s 10.10.10.0/24 -d www.tilb.sze.hu -p tcp --dport 443 --syn -j ACCEPT",
+                explanation: "Átmenő forgalom (`FORWARD`), HTTPS = TCP 443, kapcsolatfelépítés `--syn`."
+            },
+            {
+                id: "zh_13", set: "zh", badge: "ZH2-2025 A #1",
+                category: "Syslog & Portok",
+                question: "A `sysklogd` esetén melyik fájlba és mit ír be, hogy minden vészhelyzeti hibáról minden bejelentkezett felhasználó azonnal értesítést kapjon?",
+                code: "",
+                solution: "A /etc/syslog.conf fájlba:\n*.emerg *",
+                explanation: "A `*.emerg` minden facility vészhelyzeti üzenete, az action mezőben lévő `*` pedig minden bejelentkezett felhasználó termináljára kiírja (`wall`)."
+            },
+            {
+                id: "zh_14", set: "zh", badge: "ZH2-2023 #2 & 2025 #2",
+                category: "DHCP & SSH",
+                question: "Mit eredményez a DHCP szerver konfigurációjában a `max-lease-time 600` és a `default-lease-time 900` beállítás?",
+                code: "",
+                solution: "• max-lease-time 600: a kliens legfeljebb 10 percre kaphat IP-címet.\n• default-lease-time 900: ha a kliens nem kér konkrét időtartamot, 15 perc lesz a bérleti idő.",
+                explanation: "A DHCP bérleti idők másodpercben vannak megadva (600 mp = 10 perc, 900 mp = 15 perc)."
+            },
+            {
+                id: "zh_15", set: "zh", badge: "ZH2-2025 B #8",
+                category: "Apache2 & Rendszer & Licencek",
+                question: "Apache2 webszervernél mit eredményez a `ServerAdmin wg@kutya.hu` beállítás?",
+                code: "",
+                solution: "A wg@kutya.hu e-mail cím rákerül a szerver által generált oldalakra (hibaoldalak, könyvtárlisták), amennyiben ezt a ServerSignature Email direktívával engedélyeztük.",
+                explanation: "Jegyzet 144–145. oldal és 2025-ös 2. ZH B/8."
+            }
+        ];
+
+        // =========================================================================
+        // 2. ÁLLAPOTKEZELÉS ÉS LOCALSTORAGE
+        // =========================================================================
+        const STORAGE_KEY = "sze_linux_exam_v1";
+        let state = {
+            activeTab: "exam",
+            currentExam: "real",
+            randomExamIds: [],
+            answers: {},   // { [qId]: string }
+            grades: {},    // { [qId]: 1 | 0.5 | 0 }
+            revealed: {},  // { [qId]: boolean }
+            bankCategory: "Összes",
+            bankWeakOnly: false
+        };
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state = { ...state, ...parsed };
+                }
+            } catch (e) {
+                console.warn("Nem sikerült betölteni a mentést:", e);
+            }
+            if (!Array.isArray(state.randomExamIds) || state.randomExamIds.length !== 10) {
+                state.randomExamIds = generateRandomExamIds();
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.warn("Nem sikerült menteni:", e);
+            }
+        }
+
+        // =========================================================================
+        // 3. BIZTONSÁGOS HTML ESCAPE ÉS SZÖVEGFORMÁZÓ
+        // =========================================================================
+        function escapeHtml(str) {
+            if (!str) return "";
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function formatRichText(str) {
+            if (!str) return "";
+            let safe = escapeHtml(str);
+            // `inline code`
+            safe = safe.replace(/`([^`]+)`/g, '<code class="code-inline">$1</code>');
+            // **bold**
+            safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong class="text-white font-semibold">$1</strong>');
+            // sortörések
+            safe = safe.replace(/\n/g, "<br>");
+            return safe;
+        }
+
+        // =========================================================================
+        // 4. FÜLVÁLTÁS ÉS VIZSGASOROK
+        // =========================================================================
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            saveState();
+
+            ["exam", "bank", "cheat"].forEach(t => {
+                const sec = document.getElementById(`tab-${t}`);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (t === tabName) {
+                    sec.classList.remove("hidden");
+                    btn.classList.add("bg-term-green", "text-white");
+                    btn.classList.remove("text-term-muted", "hover:text-white");
+                } else {
+                    sec.classList.add("hidden");
+                    btn.classList.remove("bg-term-green", "text-white");
+                    btn.classList.add("text-term-muted", "hover:text-white");
+                }
+            });
+
+            if (tabName === "exam") renderExam();
+            if (tabName === "bank") renderBank();
+        }
+
+        function generateRandomExamIds() {
+            const zh1Pool = QUESTIONS.filter(q => ZH1_CATS.has(q.category));
+            const zh2Pool = QUESTIONS.filter(q => !ZH1_CATS.has(q.category));
+
+            const shuffle = arr => {
+                const copy = [...arr];
+                for (let i = copy.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [copy[i], copy[j]] = [copy[j], copy[i]];
+                }
+                return copy;
+            };
+
+            const picked1 = shuffle(zh1Pool).slice(0, 5);
+            const picked2 = shuffle(zh2Pool).slice(0, 5);
+            return [...picked1, ...picked2].map(q => q.id);
+        }
+
+        function getCurrentExamQuestions() {
+            if (state.currentExam === "random") {
+                return state.randomExamIds
+                    .map(id => QUESTIONS.find(q => q.id === id))
+                    .filter(Boolean);
+            }
+            return QUESTIONS.filter(q => q.set === state.currentExam);
+        }
+
+        function selectExam(examKey) {
+            state.currentExam = examKey;
+            saveState();
+            const regenBtn = document.getElementById("btn-regen-random");
+            if (examKey === "random") {
+                regenBtn.classList.remove("hidden");
+            } else {
+                regenBtn.classList.add("hidden");
+            }
+            renderExam();
+        }
+
+        function regenerateRandomExam() {
+            state.randomExamIds = generateRandomExamIds();
+            saveState();
+            renderExam();
+        }
+
+        // =========================================================================
+        // 5. KÉRDÉSKÁRTYA RENDERELÉS (VIZSGA ÉS BANK KÖZÖS KOMPONENS)
+        // =========================================================================
+        function buildQuestionCard(q, indexNum, contextPrefix) {
+            const userAns = state.answers[q.id] || "";
+            const grade = state.grades[q.id]; // undefined | 1 | 0.5 | 0
+            const isRev = !!state.revealed[q.id];
+
+            let borderClass = "border-term-border";
+            if (grade === 1) borderClass = "border-term-green/70";
+            else if (grade === 0.5) borderClass = "border-term-amber/70";
+            else if (grade === 0) borderClass = "border-term-red/70";
+
+            const card = document.createElement("article");
+            card.className = `bg-term-card border ${borderClass} rounded-xl p-4 sm:p-5 space-y-3.5 transition-colors`;
+            card.dataset.qid = q.id;
+
+            const codeHtml = q.code
+                ? `<pre class="code-block mt-2">${escapeHtml(q.code)}</pre>`
+                : "";
+
+            const btnClass = (val, activeClasses) =>
+                grade === val
+                    ? `${activeClasses} ring-2 ring-offset-1 ring-offset-term-card`
+                    : "bg-term-bg hover:bg-term-hover text-term-muted border-term-border";
+
+            card.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-term-bg border border-term-border text-white">#${indexNum}</span>
+                        <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-term-cyan/15 text-term-cyan border border-term-cyan/30">${escapeHtml(q.category)}</span>
+                        <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-term-hover text-term-muted border border-term-border">${escapeHtml(q.badge)}</span>
+                    </div>
+                    ${grade !== undefined ? `<span class="text-xs font-mono font-bold ${grade === 1 ? 'text-term-green' : grade === 0.5 ? 'text-term-amber' : 'text-term-red'}">${grade === 1 ? '✔ Helyes (1 p)' : grade === 0.5 ? '◐ Részleges (0.5 p)' : '✘ Hibás (0 p)'}</span>` : ''}
+                </div>
+
+                <div class="text-sm sm:text-base text-white leading-relaxed">
+                    ${formatRichText(q.question)}
+                    ${codeHtml}
+                </div>
+
+                <div>
+                    <textarea
+                        rows="3"
+                        placeholder="Írd ide a saját megoldásodat (parancs, szkript, konfig sor)..."
+                        class="w-full bg-term-bg border border-term-border rounded-lg p-3 font-mono text-xs sm:text-sm text-term-text placeholder-term-muted/60 focus:outline-none focus:border-term-cyan resize-y"
+                        oninput="handleAnswerInput('${q.id}', this.value)"
+                    >${escapeHtml(userAns)}</textarea>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                    <button onclick="toggleReveal('${q.id}')" class="px-3.5 py-2 rounded-lg bg-term-hover hover:bg-term-border border border-term-border text-xs sm:text-sm font-medium text-term-cyan transition text-center">
+                        ${isRev ? '🙈 Megoldás elrejtése' : '💡 Megoldás & Magyarázat mutatása'}
+                    </button>
+
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button onclick="setGrade('${q.id}', 1)" class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition ${btnClass(1, 'bg-term-green/20 text-term-green border-term-green ring-term-green/40')}">
+                            ✔ Helyes (1 p)
+                        </button>
+                        <button onclick="setGrade('${q.id}', 0.5)" class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition ${btnClass(0.5, 'bg-term-amber/20 text-term-amber border-term-amber ring-term-amber/40')}">
+                            ◐ Részleges (0.5 p)
+                        </button>
+                        <button onclick="setGrade('${q.id}', 0)" class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition ${btnClass(0, 'bg-term-red/20 text-term-red border-term-red ring-term-red/40')}">
+                            ✘ Hibás (0 p)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="${isRev ? '' : 'hidden'} mt-3 pt-3 border-t border-term-border space-y-2.5">
+                    <div>
+                        <div class="text-xs font-semibold uppercase tracking-wider text-term-green mb-1">Hivatalos / Ajánlott megoldás:</div>
+                        <pre class="code-block border-term-green/30">${escapeHtml(q.solution)}</pre>
+                    </div>
+                    <div class="bg-term-bg/70 border border-term-border rounded-lg p-3 text-xs sm:text-sm text-term-text leading-relaxed">
+                        <span class="font-semibold text-term-amber">Magyarázat:</span> ${formatRichText(q.explanation)}
+                    </div>
+                </div>
+            `;
+            return card;
+        }
+
+        function handleAnswerInput(qId, value) {
+            state.answers[qId] = value;
+            saveState();
+        }
+
+        function toggleReveal(qId) {
+            state.revealed[qId] = !state.revealed[qId];
+            saveState();
+            refreshActiveView();
+        }
+
+        function setGrade(qId, val) {
+            if (state.grades[qId] === val) {
+                delete state.grades[qId];
+            } else {
+                state.grades[qId] = val;
+            }
+            saveState();
+            refreshActiveView();
+        }
+
+        function refreshActiveView() {
+            if (state.activeTab === "exam") renderExam();
+            else if (state.activeTab === "bank") renderBank();
+        }
+
+        // =========================================================================
+        // 6. VIZSGASZIMULÁTOR RENDER & PONTOZÁS
+        // =========================================================================
+        function renderExam() {
+            const selectEl = document.getElementById("exam-select");
+            selectEl.value = state.currentExam;
+            const regenBtn = document.getElementById("btn-regen-random");
+            if (state.currentExam === "random") regenBtn.classList.remove("hidden");
+            else regenBtn.classList.add("hidden");
+
+            const questions = getCurrentExamQuestions();
+            const container = document.getElementById("exam-questions-container");
+            container.innerHTML = "";
+
+            let totalScore = 0;
+            let gradedCount = 0;
+
+            questions.forEach((q, idx) => {
+                const g = state.grades[q.id];
+                if (g !== undefined) {
+                    totalScore += g;
+                    gradedCount++;
+                }
+                container.appendChild(buildQuestionCard(q, idx + 1, "exam"));
+            });
+
+            document.getElementById("exam-score").textContent = Number.isInteger(totalScore) ? totalScore : totalScore.toFixed(1);
+            document.getElementById("exam-graded-count").textContent = gradedCount;
+            document.getElementById("exam-progress-bar").style.width = `${(totalScore / 10) * 100}%`;
+
+            const badge = document.getElementById("exam-grade-badge");
+            let gradeText = "Elégtelen (1)";
+            let gradeStyle = "bg-term-red/15 text-term-red border-term-red/40";
+            if (totalScore >= 9) {
+                gradeText = "Jeles (5)";
+                gradeStyle = "bg-term-green/20 text-term-green border-term-green/50";
+            } else if (totalScore >= 8) {
+                gradeText = "Jó (4)";
+                gradeStyle = "bg-term-cyan/20 text-term-cyan border-term-cyan/50";
+            } else if (totalScore >= 7) {
+                gradeText = "Közepes (3)";
+                gradeStyle = "bg-term-amber/20 text-term-amber border-term-amber/50";
+            } else if (totalScore >= 6) {
+                gradeText = "Elégséges (2)";
+                gradeStyle = "bg-yellow-500/15 text-yellow-400 border-yellow-500/40";
+            }
+            badge.textContent = gradeText;
+            badge.className = `inline-flex items-center px-2.5 py-0.5 rounded-md text-sm font-bold border mt-0.5 ${gradeStyle}`;
+        }
+
+        function revealAllExamSolutions() {
+            const questions = getCurrentExamQuestions();
+            questions.forEach(q => {
+                state.revealed[q.id] = true;
+            });
+            saveState();
+            renderExam();
+        }
+
+        function requestResetCurrentExam() {
+            openModal(
+                "Aktuális vizsga nullázása",
+                "Biztosan törlöd az aktuális 10 feladatnál beírt válaszaidat és önértékeléseidet?",
+                () => {
+                    const questions = getCurrentExamQuestions();
+                    questions.forEach(q => {
+                        delete state.answers[q.id];
+                        delete state.grades[q.id];
+                        delete state.revealed[q.id];
+                    });
+                    saveState();
+                    renderExam();
+                }
+            );
+        }
+
+        // =========================================================================
+        // 7. TÉMAKÖR GYAKORLÓ & ZH-BANK RENDER
+        // =========================================================================
+        function renderCategoryChips() {
+            const wrap = document.getElementById("category-filters");
+            wrap.innerHTML = "";
+            const allCats = ["Összes", ...CATEGORIES];
+            allCats.forEach(cat => {
+                const count = cat === "Összes"
+                    ? QUESTIONS.length
+                    : QUESTIONS.filter(q => q.category === cat).length;
+                const active = state.bankCategory === cat;
+                const btn = document.createElement("button");
+                btn.onclick = () => {
+                    state.bankCategory = cat;
+                    saveState();
+                    renderBank();
+                };
+                btn.className = `px-2.5 py-1 rounded-lg text-xs font-medium border transition ${
+                    active
+                        ? "bg-term-cyan/20 text-term-cyan border-term-cyan/60"
+                        : "bg-term-bg text-term-muted border-term-border hover:text-white hover:bg-term-hover"
+                }`;
+                btn.textContent = `${cat} (${count})`;
+                wrap.appendChild(btn);
+            });
+        }
+
+        function toggleWeakFilter() {
+            state.bankWeakOnly = !state.bankWeakOnly;
+            saveState();
+            renderBank();
+        }
+
+        function renderBank() {
+            renderCategoryChips();
+
+            const weakBtn = document.getElementById("btn-filter-weak");
+            if (state.bankWeakOnly) {
+                weakBtn.classList.add("bg-term-amber/20", "text-term-amber", "border-term-amber/60");
+                weakBtn.classList.remove("bg-term-bg", "text-term-text", "border-term-border");
+            } else {
+                weakBtn.classList.remove("bg-term-amber/20", "text-term-amber", "border-term-amber/60");
+                weakBtn.classList.add("bg-term-bg", "text-term-text", "border-term-border");
+            }
+
+            // Globális statisztikák
+            const solvedCount = QUESTIONS.filter(q => state.grades[q.id] === 1).length;
+            const weakCount = QUESTIONS.filter(q => state.grades[q.id] === 0 || state.grades[q.id] === 0.5).length;
+            document.getElementById("bank-total-count").textContent = QUESTIONS.length;
+            document.getElementById("bank-solved-count").textContent = solvedCount;
+            document.getElementById("bank-weak-count").textContent = weakCount;
+
+            const query = (document.getElementById("bank-search").value || "").trim().toLowerCase();
+
+            const filtered = QUESTIONS.filter(q => {
+                if (state.bankCategory !== "Összes" && q.category !== state.bankCategory) return false;
+                if (state.bankWeakOnly && state.grades[q.id] === 1) return false;
+                if (query) {
+                    const hay = `${q.question} ${q.code} ${q.solution} ${q.explanation} ${q.category} ${q.badge}`.toLowerCase();
+                    if (!hay.includes(query)) return false;
+                }
+                return true;
+            });
+
+            document.getElementById("bank-showing-info").textContent = `Megjelenítve: ${filtered.length} / ${QUESTIONS.length} feladat`;
+
+            const container = document.getElementById("bank-questions-container");
+            container.innerHTML = "";
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-term-card border border-term-border rounded-xl p-8 text-center text-sm text-term-muted">
+                        Nincs a szűrési feltételeknek megfelelő feladat.
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach((q, idx) => {
+                container.appendChild(buildQuestionCard(q, idx + 1, "bank"));
+            });
+        }
+
+        function requestResetAllProgress() {
+            openModal(
+                "Teljes mentés törlése",
+                "Biztosan törlöd az ÖSSZES (mind a 75 feladat) beírt válaszát és önértékelését? Ez nem vonható vissza.",
+                () => {
+                    state.answers = {};
+                    state.grades = {};
+                    state.revealed = {};
+                    saveState();
+                    renderBank();
+                }
+            );
+        }
+
+        // =========================================================================
+        // 8. 45 PERCES VISSZASZÁMLÁLÓ IDŐZÍTŐ
+        // =========================================================================
+        let timerSeconds = 45 * 60;
+        let timerInterval = null;
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timerSeconds / 60);
+            const secs = timerSeconds % 60;
+            const el = document.getElementById("timer-display");
+            el.textContent = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+            if (timerSeconds <= 300) {
+                el.classList.remove("text-term-cyan");
+                el.classList.add("text-term-red");
+            } else {
+                el.classList.remove("text-term-red");
+                el.classList.add("text-term-cyan");
+            }
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById("timer-toggle-btn");
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                btn.textContent = "Start";
+            } else {
+                if (timerSeconds <= 0) timerSeconds = 45 * 60;
+                btn.textContent = "Pause";
+                timerInterval = setInterval(() => {
+                    if (timerSeconds > 0) {
+                        timerSeconds--;
+                        updateTimerDisplay();
+                    } else {
+                        clearInterval(timerInterval);
+                        timerInterval = null;
+                        btn.textContent = "Lejárt";
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            timerSeconds = 45 * 60;
+            document.getElementById("timer-toggle-btn").textContent = "Start";
+            updateTimerDisplay();
+        }
+
+        // =========================================================================
+        // 9. SAJÁT MEGERŐSÍTŐ MODAL
+        // =========================================================================
+        let pendingModalAction = null;
+
+        function openModal(title, message, onConfirm) {
+            document.getElementById("modal-title").textContent = title;
+            document.getElementById("modal-message").textContent = message;
+            pendingModalAction = onConfirm;
+            const modal = document.getElementById("confirm-modal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeModal() {
+            const modal = document.getElementById("confirm-modal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+            pendingModalAction = null;
+        }
+
+        document.getElementById("modal-confirm-btn").addEventListener("click", () => {
+            if (typeof pendingModalAction === "function") {
+                pendingModalAction();
+            }
+            closeModal();
+        });
+
+        // ESC billentyűvel modal bezárása
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") closeModal();
+        });
+
+        // =========================================================================
+        // 10. INDÍTÁS
+        // =========================================================================
+        window.onload = function () {
+            loadState();
+            updateTimerDisplay();
+            switchTab(state.activeTab || "exam");
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iptables ZH Gyakorló</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --bg-elev: #111827;
+      --bg-panel: #0f172a;
+      --bg-code: #060a14;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --cyan: #22d3ee;
+      --cyan-bg: rgba(34, 211, 238, 0.12);
+      --cyan-border: rgba(34, 211, 238, 0.35);
+      --green: #34d399;
+      --green-bg: rgba(52, 211, 153, 0.12);
+      --green-border: rgba(52, 211, 153, 0.4);
+      --red: #fb7185;
+      --red-bg: rgba(251, 113, 133, 0.12);
+      --red-border: rgba(251, 113, 133, 0.4);
+      --amber: #fbbf24;
+      --amber-bg: rgba(251, 191, 36, 0.12);
+      --amber-border: rgba(251, 191, 36, 0.35);
+      --radius: 12px;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Fejléc */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 17, 32, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(52, 211, 153, 0.2));
+      border: 1px solid var(--cyan-border);
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .brand h1 span {
+      color: var(--cyan);
+      font-family: var(--font-mono);
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .header-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .progress-wrap {
+      min-width: 190px;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 4px;
+      color: var(--text-muted);
+    }
+
+    .progress-label strong {
+      color: var(--green);
+      font-family: var(--font-mono);
+    }
+
+    .progress-track {
+      height: 8px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      transition: width 0.25s ease;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      font-family: var(--font-sans);
+      cursor: pointer;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border: 1px solid var(--border-strong);
+      background: #1e293b;
+      color: var(--text);
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    button:hover { background: #273549; }
+    button:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: linear-gradient(90deg, #0891b2, #059669);
+      border-color: transparent;
+      color: #fff;
+      padding: 10px 18px;
+    }
+    .btn-primary:hover { background: linear-gradient(90deg, #06b6d4, #10b981); }
+
+    .btn-cyan {
+      background: var(--cyan-bg);
+      border-color: var(--cyan-border);
+      color: var(--cyan);
+    }
+    .btn-cyan:hover { background: rgba(34, 211, 238, 0.2); }
+
+    .btn-amber {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      color: var(--amber);
+    }
+    .btn-amber:hover { background: rgba(251, 191, 36, 0.2); }
+
+    .btn-danger {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+      color: var(--red);
+    }
+    .btn-danger:hover { background: rgba(251, 113, 133, 0.22); }
+
+    /* Kategória fülek */
+    .tabs-bar {
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+    }
+
+    .tabs-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 8px 18px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+
+    .tab-btn.active {
+      background: var(--cyan-bg);
+      border-color: var(--cyan-border);
+      color: var(--cyan);
+    }
+
+    .tab-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text-muted);
+    }
+
+    .tab-badge.done {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+
+    /* Gratuláló sáv */
+    .banner-wrap {
+      max-width: 1180px;
+      width: 100%;
+      margin: 14px auto 0;
+      padding: 0 18px;
+    }
+
+    .banner {
+      background: linear-gradient(90deg, rgba(52, 211, 153, 0.16), rgba(34, 211, 238, 0.14));
+      border: 1px solid var(--green-border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .banner strong { color: var(--green); display: block; font-size: 14px; }
+    .banner span { color: var(--text); font-size: 12px; }
+
+    /* Fő elrendezés */
+    main {
+      flex: 1;
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; }
+      aside { order: 2; }
+      section { order: 1; }
+    }
+
+    /* Oldalsáv */
+    .sidebar-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    .sidebar-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .task-item {
+      width: 100%;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+    }
+
+    .task-item:hover { border-color: var(--border-strong); background: #162033; }
+    .task-item.active { background: var(--cyan-bg); border-color: var(--cyan-border); color: #fff; }
+
+    .task-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+    }
+
+    .task-dot.solved {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    .task-dot.attempted {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+      color: var(--red);
+      font-weight: 700;
+    }
+
+    .task-item-title {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Jobb fő panel */
+    .main-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Sablon doboz */
+    .template-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--cyan-border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .template-toggle {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--cyan);
+      font-size: 13px;
+    }
+
+    .template-toggle:hover { background: rgba(34, 211, 238, 0.06); }
+
+    .template-body {
+      padding: 0 16px 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .template-code {
+      margin-top: 12px;
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: #67e8f9;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .template-note {
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    .template-note strong { color: var(--text); }
+
+    /* Feladat kártya */
+    .task-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .task-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .meta-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .num-pill {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--cyan-bg);
+      border: 1px solid var(--cyan-border);
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cat-pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+    }
+
+    .status-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .status-pill.solved { background: var(--green-bg); border: 1px solid var(--green-border); color: var(--green); }
+    .status-pill.attempted { background: var(--red-bg); border: 1px solid var(--red-border); color: var(--red); }
+
+    .prompt {
+      font-size: 16px;
+      font-weight: 500;
+      color: #f8fafc;
+      margin-bottom: 16px;
+      line-height: 1.6;
+    }
+
+    .code-inline {
+      font-family: var(--font-mono);
+      background: var(--cyan-bg);
+      color: #67e8f9;
+      border: 1px solid var(--cyan-border);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 0.9em;
+    }
+
+    /* Parancsmező */
+    .terminal-head {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-bottom: none;
+      border-radius: 10px 10px 0 0;
+      padding: 7px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    textarea {
+      width: 100%;
+      background: var(--bg-code);
+      color: var(--green);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      padding: 14px;
+      border: 1px solid var(--border-strong);
+      border-radius: 0 0 10px 10px;
+      resize: vertical;
+      outline: none;
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+
+    textarea:focus { border-color: var(--cyan); }
+
+    .actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Visszajelzés, Tipp, Megoldás */
+    .box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      border: 1px solid var(--border);
+    }
+
+    .box-ok { background: var(--green-bg); border-color: var(--green-border); color: #d1fae5; }
+    .box-err { background: var(--red-bg); border-color: var(--red-border); color: #ffe4e6; }
+    .box-hint { background: var(--amber-bg); border-color: var(--amber-border); color: #fef3c7; }
+    .box-sol { background: var(--bg-panel); border-color: var(--cyan-border); }
+
+    .box ul { margin-top: 8px; padding-left: 20px; }
+    .box li { margin-bottom: 4px; }
+
+    .sol-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12px;
+      text-transform: uppercase;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .sol-code {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--green);
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .sol-exp {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Modálok */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal {
+      background: var(--bg-elev);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      max-width: 740px;
+      width: 100%;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-sm { max-width: 440px; }
+
+    .modal-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-head h3 { font-size: 16px; color: #fff; }
+
+    .modal-body {
+      padding: 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .puska-block {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .puska-block h4 { color: var(--cyan); font-size: 13.5px; margin-bottom: 6px; }
+    .puska-block pre {
+      background: var(--bg-code);
+      color: var(--green);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      overflow-x: auto;
+      margin-bottom: 6px;
+    }
+    .puska-block p { font-size: 12.5px; color: var(--text-muted); }
+
+    .ports-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .port-card {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .port-card span { display: block; color: var(--text-muted); font-size: 11px; }
+    .port-card strong { color: var(--green); }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- FEJLÉC -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="logo">FW</div>
+        <div>
+          <h1><span>iptables</span> ZH Gyakorló</h1>
+          <p>3 kategória × 5 feladat • Kapcsolósorrend-független ellenőrző</p>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="progress-wrap">
+          <div class="progress-label">
+            <span>Összesített haladás</span>
+            <strong id="progressText">0 / 15</strong>
+          </div>
+          <div class="progress-track">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="btnPuska" class="btn-cyan">📘 Gyors Puska</button>
+          <button id="btnResetOpen" class="btn-danger">Haladás törlése</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabs-bar">
+      <div id="categoryTabs" class="tabs-inner"></div>
+    </div>
+  </header>
+
+  <!-- GRATULÁLÓ SÁV -->
+  <div id="bannerWrap" class="banner-wrap hidden">
+    <div class="banner">
+      <div>
+        <strong id="bannerTitle">🏆 Kész a kategória!</strong>
+        <span>Mind az 5 feladatot hibátlanul megoldottad ebben a blokkban. Irány a következő kategória!</span>
+      </div>
+      <button id="btnBannerClose">Bezár</button>
+    </div>
+  </div>
+
+  <!-- FŐ TARTALOM -->
+  <main>
+    <aside class="sidebar-card">
+      <div class="sidebar-head">
+        <span id="sidebarCatTitle">Feladatok</span>
+        <span id="sidebarCatCount" style="font-family: var(--font-mono); color: var(--cyan);">0 / 5</span>
+      </div>
+      <div id="taskList" class="task-list"></div>
+    </aside>
+
+    <section class="main-col">
+      <!-- SABLON DOBOZ -->
+      <div class="template-card">
+        <button id="btnToggleTemplate" class="template-toggle">
+          <span>🧩 Sablon és emlékeztető – <strong id="templateCatName"></strong></span>
+          <span id="templateToggleText">Elrejtés ▲</span>
+        </button>
+        <div id="templateBody" class="template-body">
+          <pre id="templateCode" class="template-code"></pre>
+          <div id="templateNote" class="template-note"></div>
+        </div>
+      </div>
+
+      <!-- FELADAT KÁRTYA -->
+      <div class="task-card">
+        <div class="task-meta">
+          <div class="meta-left">
+            <div id="taskNum" class="num-pill">01</div>
+            <div id="taskCatBadge" class="cat-pill">1. Tűzfal</div>
+          </div>
+          <div id="taskStatus" class="status-pill hidden"></div>
+        </div>
+
+        <div id="taskPrompt" class="prompt"></div>
+
+        <div class="terminal-head">
+          <span>root@router:~#</span>
+          <span>Enter / Ctrl+Enter: Ellenőrzés</span>
+        </div>
+        <textarea id="cmdInput" rows="3" spellcheck="false" autocomplete="off" placeholder="iptables ..."></textarea>
+
+        <div class="actions-bar">
+          <div class="btn-row">
+            <button id="btnCheck" class="btn-primary">✓ Ellenőrzés</button>
+            <button id="btnHint" class="btn-amber">💡 Tipp</button>
+            <button id="btnSolution" class="btn-cyan">👁 Mintamegoldás</button>
+          </div>
+          <div class="btn-row">
+            <button id="btnPrev">← Előző</button>
+            <button id="btnNext">Következő →</button>
+          </div>
+        </div>
+
+        <div id="feedbackBox" class="box hidden"></div>
+        <div id="hintBox" class="box box-hint hidden"></div>
+        <div id="solutionBox" class="box box-sol hidden">
+          <div class="sol-head">
+            <span>Mintamegoldás</span>
+            <button id="btnCopySol" style="padding: 4px 10px; font-size: 12px;">Másolás</button>
+          </div>
+          <pre id="solutionCode" class="sol-code"></pre>
+          <p id="solutionExp" class="sol-exp"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- GYORS PUSKA MODAL -->
+  <div id="puskaModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>📘 iptables Gyors Puska</h3>
+        <button id="btnPuskaClose">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="puska-block">
+          <h4>1. Tűzfal (FORWARD / INPUT)</h4>
+          <pre>iptables -A &lt;LÁNC&gt; -s &lt;HONNAN&gt; -d &lt;HOVA&gt; -p &lt;tcp/udp&gt; --dport &lt;PORT&gt; -j &lt;ACCEPT/DROP&gt;</pre>
+          <p><strong>FORWARD</strong> = átmenő hálózat • <strong>INPUT</strong> = saját gép • A <code>-d</code> után <strong>TILOS</strong> a <code>http://</code> vagy <code>https://</code>! UDP-nél tilos a <code>--syn</code>.</p>
+        </div>
+        <div class="puska-block">
+          <h4>2. Internetmegosztás (NAT / POSTROUTING)</h4>
+          <pre>iptables -t nat -A POSTROUTING -s &lt;BELSŐ_HÁLÓZAT&gt; -o &lt;KÜLSŐ_KÁRTYA&gt; -j MASQUERADE</pre>
+          <p>Mindig <code>-t nat</code>, <code>POSTROUTING</code>, kimenő <code>-o</code> (külső interfész), <code>-s</code> után <strong>hálózatcím</strong> (<code>.0/24</code>, nem <code>.1/24</code>!). Fix IP-nél <code>-j SNAT --to-source &lt;IP&gt;</code> is jó.</p>
+        </div>
+        <div class="puska-block">
+          <h4>3. Porttovábbítás (DNAT / PREROUTING)</h4>
+          <pre>iptables -t nat -A PREROUTING -i &lt;KÜLSŐ_KÁRTYA&gt; -p &lt;tcp/udp&gt; --dport &lt;KÜLSŐ_PORT&gt; -j DNAT --to-destination &lt;BELSŐ_IP&gt;:&lt;BELSŐ_PORT&gt;</pre>
+          <p>Mindig <code>-t nat</code>, <code>PREROUTING</code>, bejövő <code>-i</code> (külső interfész), <code>-j DNAT --to-destination IP:port</code>. Emlékeztető: <strong>D → PRE → -i</strong>, <strong>S / MASQ → POST → -o</strong>.</p>
+        </div>
+        <div class="puska-block">
+          <h4>Kötelező portok fejből</h4>
+          <div class="ports-grid">
+            <div class="port-card"><span>HTTP</span><strong>80 / tcp</strong></div>
+            <div class="port-card"><span>HTTPS</span><strong>443 / tcp</strong></div>
+            <div class="port-card"><span>SSH</span><strong>22 / tcp</strong></div>
+            <div class="port-card"><span>DNS</span><strong>53 / udp</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TÖRLÉS MEGERŐSÍTŐ MODAL -->
+  <div id="resetModal" class="modal-backdrop hidden">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3>Haladás törlése</h3>
+        <button id="btnResetClose">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 14px; color: var(--text-muted);">Biztosan törlöd az összes eddigi megoldásodat és elért haladásodat?</p>
+        <div class="btn-row" style="justify-content: flex-end; margin-top: 8px;">
+          <button id="btnResetCancel">Mégse</button>
+          <button id="btnResetConfirm" class="btn-danger">Igen, törlés</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // ==================== KATEGÓRIÁK ====================
+      const CATEGORIES = [
+        {
+          id: 'cat1',
+          name: '1. Tűzfal (FORWARD/INPUT)',
+          template: 'iptables -A <LÁNC> -s <HONNAN> -d <HOVA> -p <tcp/udp> --dport <PORT> -j <ACCEPT/DROP>',
+          note: '<strong>FORWARD</strong> = átmenő hálózat, <strong>INPUT</strong> = saját gép. A <code>-d</code> után <strong>TILOS</strong> a <code>http://</code> vagy <code>https://</code>. Portok: HTTP=80/tcp, HTTPS=443/tcp, SSH=22/tcp, DNS=53/udp.'
+        },
+        {
+          id: 'cat2',
+          name: '2. Internetmegosztás (NAT)',
+          template: 'iptables -t nat -A POSTROUTING -s <BELSŐ_HÁLÓZAT> -o <KÜLSŐ_KÁRTYA> -j MASQUERADE',
+          note: 'Mindig <code>-t nat</code>, <code>POSTROUTING</code>, kimenő <code>-o</code> (külső interfész), <code>-s</code> után <strong>hálózatcím</strong> (<code>.0/24</code>, nem <code>.1/24</code>!). Fix IP-nél <code>-j SNAT --to-source &lt;IP&gt;</code> is jó.'
+        },
+        {
+          id: 'cat3',
+          name: '3. Porttovábbítás (DNAT)',
+          template: 'iptables -t nat -A PREROUTING -i <KÜLSŐ_KÁRTYA> -p <tcp/udp> --dport <KÜLSŐ_PORT> -j DNAT --to-destination <BELSŐ_IP>:<BELSŐ_PORT>',
+          note: 'Mindig <code>-t nat</code>, <code>PREROUTING</code>, bejövő <code>-i</code> (külső interfész), <code>-j DNAT --to-destination IP:port</code>.'
+        }
+      ];
+
+      // ==================== TOKEN-ALAPÚ PARSER ====================
+      function parseCmd(raw) {
+        const cleaned = raw.replace(/\\\n/g, ' ').trim();
+        const tokens = cleaned.split(/\s+/).filter(Boolean);
+        const p = {
+          raw: cleaned,
+          cmd: tokens[0] || '',
+          table: 'filter',
+          hasExplicitTable: false,
+          actionFlag: null,
+          chain: null,
+          s: null,
+          d: null,
+          i: null,
+          o: null,
+          p: null,
+          dport: null,
+          syn: false,
+          j: null,
+          toSource: null,
+          toDest: null,
+          pIdx: -1,
+          dportIdx: -1
+        };
+
+        for (let idx = 1; idx < tokens.length; idx++) {
+          const t = tokens[idx];
+          const next = tokens[idx + 1];
+          if (t === '-t' && next) { p.table = next; p.hasExplicitTable = true; idx++; }
+          else if ((t === '-A' || t === '-I') && next) { p.actionFlag = t; p.chain = next; idx++; }
+          else if ((t === '-s' || t === '--source') && next) { p.s = next; idx++; }
+          else if ((t === '-d' || t === '--destination') && next) { p.d = next; idx++; }
+          else if ((t === '-i' || t === '--in-interface') && next) { p.i = next; idx++; }
+          else if ((t === '-o' || t === '--out-interface') && next) { p.o = next; idx++; }
+          else if ((t === '-p' || t === '--protocol') && next) { p.p = next.toLowerCase(); p.pIdx = idx; idx++; }
+          else if (t === '--dport' && next) { p.dport = next; p.dportIdx = idx; idx++; }
+          else if (t === '--syn') { p.syn = true; }
+          else if (t === '-j' && next) { p.j = next; idx++; }
+          else if (t === '--to-source' && next) { p.toSource = next; idx++; }
+          else if (t === '--to-destination' && next) { p.toDest = next; idx++; }
+          else if (t === '--to' && next) { p.toSource = next; p.toDest = next; idx++; }
+        }
+        return p;
+      }
+
+      // ==================== ELLENŐRZŐ FÜGGVÉNYEK ====================
+      function checkFilter(raw, spec) {
+        const p = parseCmd(raw);
+        const errs = [];
+        if (!p.raw) return { ok: false, errors: ['Írd be az iptables parancsot!'] };
+        if (p.cmd !== 'iptables') errs.push('A parancsnak "iptables"-szel kell kezdődnie!');
+        if (p.hasExplicitTable && p.table === 'nat') {
+          errs.push('Tűzfal szűréshez ne írj "-t nat"-ot! A szűrés az alapértelmezett filter táblában történik.');
+        }
+        if (!p.actionFlag) errs.push('Hiányzik a "-A <LÁNC>" (szabály hozzáadása)!');
+        if (p.chain !== spec.chain) {
+          if (spec.chain === 'FORWARD' && p.chain === 'INPUT') {
+            errs.push('Rossz lánc! A belső hálózat átmenő forgalmához FORWARD lánc kell, nem INPUT.');
+          } else if (spec.chain === 'INPUT' && p.chain === 'FORWARD') {
+            errs.push('Rossz lánc! Saját gépre (szerverre) érkező forgalomhoz INPUT lánc kell, nem FORWARD.');
+          } else {
+            errs.push('Hiányzik vagy hibás a lánc! Ide "-A ' + spec.chain + '" szükséges.');
+          }
+        }
+        if (p.s !== spec.s) errs.push('Hiányzik vagy hibás a forrás (-s)! Helyesen: -s ' + spec.s);
+        if (spec.d) {
+          if (!p.d) errs.push('Hiányzik a cél (-d)! Helyesen: -d ' + spec.d);
+          else if (/^https?:\/\//i.test(p.d)) errs.push('A "-d" után TILOS a http:// vagy https:// előtag! Csak a domain kell: -d ' + spec.d);
+          else if (p.d !== spec.d) errs.push('Hibás cél (-d)! Helyesen: -d ' + spec.d);
+        }
+        if (p.p !== spec.p) errs.push('Hiányzik vagy hibás a protokoll (-p)! Ennél a szolgáltatásnál "-p ' + spec.p + '" kell.');
+        if (p.dport !== spec.dport) errs.push('Hiányzik vagy hibás a portszám (--dport)! Helyesen: --dport ' + spec.dport);
+        if (p.p && p.dport && p.pIdx > p.dportIdx) errs.push('A "-p" kapcsolónak a "--dport" ELŐTT kell állnia!');
+        if (spec.p === 'udp' && p.syn) errs.push('Hiba: UDP forgalomnál TILOS a "--syn" kapcsoló (a SYN csak TCP-nél létezik)!');
+        if (p.j !== spec.j) errs.push('Hiányzik vagy hibás az akció (-j)! Helyesen: -j ' + spec.j);
+        return { ok: errs.length === 0, errors: errs };
+      }
+
+      function checkNat(raw, spec) {
+        const p = parseCmd(raw);
+        const errs = [];
+        if (!p.raw) return { ok: false, errors: ['Írd be az iptables parancsot!'] };
+        if (p.cmd !== 'iptables') errs.push('A parancsnak "iptables"-szel kell kezdődnie!');
+        if (p.table !== 'nat') errs.push('Hiányzik a "-t nat"! Internetmegosztáshoz kötelező a nat tábla.');
+        if (p.chain !== 'POSTROUTING') {
+          if (p.chain === 'PREROUTING') errs.push('Rossz lánc! Internetmegosztásnál POSTROUTING kell, nem PREROUTING.');
+          else errs.push('Hiányzik vagy hibás a lánc! Ide "-A POSTROUTING" szükséges.');
+        }
+        if (p.s !== spec.s) {
+          if (p.s && spec.badS && spec.badS.indexOf(p.s) !== -1) {
+            errs.push('Csapda! A "-s" után nem a router IP-jét (' + p.s + '), hanem a HÁLÓZATCÍMET kell írni: -s ' + spec.s);
+          } else {
+            errs.push('Hiányzik vagy hibás a belső hálózatcím (-s)! Helyesen: -s ' + spec.s);
+          }
+        }
+        if (p.i && !p.o) errs.push('POSTROUTING láncban kimenő interfész kell ("-o ' + spec.o + '"), nem "-i"!');
+        else if (p.o === spec.inner) errs.push('Rossz interfész! A "' + spec.inner + '" a belső hálózat lába – a "-o" után a KÜLSŐ interfész kell: -o ' + spec.o);
+        else if (p.o !== spec.o) errs.push('Hiányzik vagy hibás a külső kimenő interfész (-o)! Helyesen: -o ' + spec.o);
+
+        if (spec.mode === 'masq_only') {
+          if (p.j === 'SNAT') errs.push('Dinamikus IP esetén nem használható SNAT – itt "-j MASQUERADE" kell!');
+          else if (p.j !== 'MASQUERADE') errs.push('Hiányzik vagy hibás az akció! Használd: -j MASQUERADE');
+        } else if (spec.mode === 'snat_only') {
+          if (p.j !== 'SNAT') errs.push('A feladat kifejezetten SNAT-ot kért: -j SNAT --to-source ' + spec.extIp);
+          else if (p.toSource !== spec.extIp) errs.push('Hiányzik vagy hibás a külső IP a SNAT-nál! Helyesen: --to-source ' + spec.extIp);
+        } else {
+          if (p.j === 'SNAT') {
+            if (p.toSource !== spec.extIp) errs.push('SNAT esetén add meg a külső IP-t: --to-source ' + spec.extIp);
+          } else if (p.j !== 'MASQUERADE') {
+            errs.push('Hiányzik vagy hibás az akció! Használd: -j MASQUERADE (vagy -j SNAT --to-source ' + spec.extIp + ').');
+          }
+        }
+        return { ok: errs.length === 0, errors: errs };
+      }
+
+      function checkDnat(raw, spec) {
+        const p = parseCmd(raw);
+        const errs = [];
+        if (!p.raw) return { ok: false, errors: ['Írd be az iptables parancsot!'] };
+        if (p.cmd !== 'iptables') errs.push('A parancsnak "iptables"-szel kell kezdődnie!');
+        if (p.table !== 'nat') errs.push('Hiányzik a "-t nat"! Porttovábbításhoz kötelező a nat tábla.');
+        if (p.chain !== 'PREROUTING') {
+          if (p.chain === 'POSTROUTING') errs.push('Rossz lánc! Porttovábbításnál PREROUTING kell, nem POSTROUTING (D → PRE).');
+          else errs.push('Hiányzik vagy hibás a lánc! Ide "-A PREROUTING" szükséges.');
+        }
+        if (p.o && !p.i) errs.push('PREROUTING láncban bejövő interfész kell ("-i ' + spec.i + '"), nem "-o"!');
+        else if (spec.inner && p.i === spec.inner) errs.push('Rossz interfész! A "' + spec.inner + '" a belső láb – a "-i" után a KÜLSŐ interfész kell: -i ' + spec.i);
+        else if (p.i !== spec.i) errs.push('Hiányzik vagy hibás a külső bejövő interfész (-i)! Helyesen: -i ' + spec.i);
+        if (p.p !== spec.p) errs.push('Hiányzik vagy hibás a protokoll (-p)! Ennél a szolgáltatásnál "-p ' + spec.p + '" kell.');
+        if (p.dport !== spec.dport) errs.push('Hiányzik vagy hibás a külső portszám (--dport)! Helyesen: --dport ' + spec.dport);
+        if (p.p && p.dport && p.pIdx > p.dportIdx) errs.push('A "-p" kapcsolónak a "--dport" ELŐTT kell állnia!');
+        if (spec.p === 'udp' && p.syn) errs.push('Hiba: UDP forgalomnál TILOS a "--syn" kapcsoló!');
+        if (p.j !== 'DNAT') errs.push('Porttovábbításhoz "-j DNAT" akció szükséges!');
+        const valid = Array.isArray(spec.toDest) ? spec.toDest : [spec.toDest];
+        if (!p.toDest || valid.indexOf(p.toDest) === -1) {
+          errs.push('Hiányzik vagy hibás a belső cél (--to-destination)! Helyesen: --to-destination ' + valid[0]);
+        }
+        return { ok: errs.length === 0, errors: errs };
+      }
+
+      // ==================== 15 FELADAT ====================
+      const TASKS = [
+        // 1. KATEGÓRIA: Tűzfal
+        {
+          id: 1, cat: 'cat1', title: 'HTTPS engedélyezés (www.tilb.sze.hu)',
+          prompt: 'Engedélyezze a <span class="code-inline">10.10.10.0/24</span> hálózatbeli gépek számára a <span class="code-inline">https://www.tilb.sze.hu</span> oldalhoz való kapcsolódást!',
+          hint: 'FORWARD lánc, -s 10.10.10.0/24, -d www.tilb.sze.hu (https:// nélkül!), -p tcp --dport 443, -j ACCEPT.',
+          solution: 'iptables -A FORWARD -s 10.10.10.0/24 -d www.tilb.sze.hu -p tcp --dport 443 --syn -j ACCEPT',
+          exp: 'A belső hálózat gépei átmennek a routeren → FORWARD. A https:// előtagot elhagyjuk, a HTTPS portja 443/tcp. A --syn opcionális.',
+          validate: (r) => checkFilter(r, { chain: 'FORWARD', s: '10.10.10.0/24', d: 'www.tilb.sze.hu', p: 'tcp', dport: '443', j: 'ACCEPT' })
+        },
+        {
+          id: 2, cat: 'cat1', title: 'HTTP engedélyezés (www.sze.hu)',
+          prompt: 'Engedélyezze a <span class="code-inline">192.168.10.0/24</span> hálózatbeli gépek számára a <span class="code-inline">http://www.sze.hu</span> oldalhoz való kapcsolódást!',
+          hint: 'FORWARD lánc, HTTP = -p tcp --dport 80, -d www.sze.hu (http:// nélkül!).',
+          solution: 'iptables -A FORWARD -s 192.168.10.0/24 -d www.sze.hu -p tcp --dport 80 --syn -j ACCEPT',
+          exp: 'A sima HTTP a 80-as TCP portot használja. A --syn opcionális.',
+          validate: (r) => checkFilter(r, { chain: 'FORWARD', s: '192.168.10.0/24', d: 'www.sze.hu', p: 'tcp', dport: '80', j: 'ACCEPT' })
+        },
+        {
+          id: 3, cat: 'cat1', title: 'SSH tiltása (DROP)',
+          prompt: 'Tiltsa le (<span class="code-inline">DROP</span>) a <span class="code-inline">10.0.0.0/24</span> hálózat gépeinek, hogy <span class="code-inline">SSH</span>-val csatlakozzanak a <span class="code-inline">193.224.130.10</span> szerverhez!',
+          hint: 'FORWARD lánc, SSH = -p tcp --dport 22, tiltás = -j DROP.',
+          solution: 'iptables -A FORWARD -s 10.0.0.0/24 -d 193.224.130.10 -p tcp --dport 22 -j DROP',
+          exp: 'Az SSH a 22-es TCP porton fut, a tiltáshoz -j DROP szükséges.',
+          validate: (r) => checkFilter(r, { chain: 'FORWARD', s: '10.0.0.0/24', d: '193.224.130.10', p: 'tcp', dport: '22', j: 'DROP' })
+        },
+        {
+          id: 4, cat: 'cat1', title: 'DNS engedélyezés (UDP)',
+          prompt: 'Engedélyezze a <span class="code-inline">172.16.0.0/16</span> hálózat gépeinek a <span class="code-inline">DNS</span> kérések küldését a <span class="code-inline">8.8.8.8</span> szerver felé!',
+          hint: 'DNS = -p udp --dport 53. Vigyázz: UDP-nél TILOS a --syn!',
+          solution: 'iptables -A FORWARD -s 172.16.0.0/16 -d 8.8.8.8 -p udp --dport 53 -j ACCEPT',
+          exp: 'A DNS alapértelmezett protokollja UDP, portja 53. UDP-nél nincs --syn.',
+          validate: (r) => checkFilter(r, { chain: 'FORWARD', s: '172.16.0.0/16', d: '8.8.8.8', p: 'udp', dport: '53', j: 'ACCEPT' })
+        },
+        {
+          id: 5, cat: 'cat1', title: 'SSH saját gépre (INPUT)',
+          prompt: 'Engedélyezze, hogy a <span class="code-inline">193.224.130.0/24</span> hálózatból <span class="code-inline">SSH</span>-val csatlakozzanak magához a szerverhez (saját gépünkhöz)!',
+          hint: 'Saját gépre érkező kérés → INPUT lánc! A -d nem kell.',
+          solution: 'iptables -A INPUT -s 193.224.130.0/24 -p tcp --dport 22 --syn -j ACCEPT',
+          exp: 'A saját gépre beérkező csomagokat az INPUT lánc szűri, -d megadása nem szükséges.',
+          validate: (r) => checkFilter(r, { chain: 'INPUT', s: '193.224.130.0/24', d: null, p: 'tcp', dport: '22', j: 'ACCEPT' })
+        },
+
+        // 2. KATEGÓRIA: Internetmegosztás (NAT)
+        {
+          id: 6, cat: 'cat2', title: 'Internetmegosztás (eno1 / eno2)',
+          prompt: 'A gép <span class="code-inline">eno1</span> interfésszel csatlakozik a külső hálózatra (<span class="code-inline">193.224.130.102</span>), <span class="code-inline">eno2</span>-vel a belső hálózatra (<span class="code-inline">192.168.1.1/24</span>). Ossza meg az internetet a belső hálózattal!',
+          hint: '-t nat -A POSTROUTING -s 192.168.1.0/24 -o eno1 -j MASQUERADE (fix IP miatt SNAT is jó!).',
+          solution: 'iptables -t nat -A POSTROUTING -s 192.168.1.0/24 -o eno1 -j MASQUERADE',
+          exp: 'A 192.168.1.1/24 helyett a hálózatcím (192.168.1.0/24) kell! Fix külső IP miatt a -j SNAT --to-source 193.224.130.102 is helyes.',
+          validate: (r) => checkNat(r, { s: '192.168.1.0/24', badS: ['192.168.1.1/24', '192.168.1.1'], o: 'eno1', inner: 'eno2', mode: 'masq_or_snat', extIp: '193.224.130.102' })
+        },
+        {
+          id: 7, cat: 'cat2', title: 'Dinamikus IP (eth0 / eth1)',
+          prompt: 'A gép <span class="code-inline">eth0</span> interfésze megy a netre (dinamikus IP), <span class="code-inline">eth1</span> a belső hálózat (<span class="code-inline">10.20.30.1/24</span>). Ossza meg az internetet!',
+          hint: 'Dinamikus IP-nél csak MASQUERADE jó! Belső hálózat: 10.20.30.0/24, külső láb: -o eth0.',
+          solution: 'iptables -t nat -A POSTROUTING -s 10.20.30.0/24 -o eth0 -j MASQUERADE',
+          exp: 'Dinamikus külső IP esetén kötelező a MASQUERADE.',
+          validate: (r) => checkNat(r, { s: '10.20.30.0/24', badS: ['10.20.30.1/24', '10.20.30.1'], o: 'eth0', inner: 'eth1', mode: 'masq_only' })
+        },
+        {
+          id: 8, cat: 'cat2', title: 'Router .254 csapda (enp0s3)',
+          prompt: 'A router <span class="code-inline">enp0s3</span> lába a külső hálózat (dinamikus IP), <span class="code-inline">enp0s8</span> a belső hálózat (<span class="code-inline">192.168.50.254/24</span>). Ossza meg az internetet!',
+          hint: 'A 192.168.50.254/24 hálózatcíme: 192.168.50.0/24!',
+          solution: 'iptables -t nat -A POSTROUTING -s 192.168.50.0/24 -o enp0s3 -j MASQUERADE',
+          exp: 'Mindig a teljes hálózatcímet (.0/24) adjuk meg a -s után, és a külső interfészt (-o enp0s3).',
+          validate: (r) => checkNat(r, { s: '192.168.50.0/24', badS: ['192.168.50.254/24', '192.168.50.254'], o: 'enp0s3', inner: 'enp0s8', mode: 'masq_only' })
+        },
+        {
+          id: 9, cat: 'cat2', title: 'Fix IP kifejezetten SNAT-tal',
+          prompt: 'A gép <span class="code-inline">ens33</span> interfészen csatlakozik a külső hálózatra (<span class="code-inline">203.0.113.5</span> fix IP), <span class="code-inline">ens34</span>-en a belső hálózatra (<span class="code-inline">172.16.5.1/24</span>). Adja meg a szabályt kifejezetten <span class="code-inline">SNAT</span> használatával!',
+          hint: 'Használd a -j SNAT --to-source 203.0.113.5 akciót!',
+          solution: 'iptables -t nat -A POSTROUTING -s 172.16.5.0/24 -o ens33 -j SNAT --to-source 203.0.113.5',
+          exp: 'SNAT esetén mindig kötelező a --to-source <KÜLSŐ_IP> megadása.',
+          validate: (r) => checkNat(r, { s: '172.16.5.0/24', badS: ['172.16.5.1/24', '172.16.5.1'], o: 'ens33', inner: 'ens34', mode: 'snat_only', extIp: '203.0.113.5' })
+        },
+        {
+          id: 10, cat: 'cat2', title: 'Wi-Fi megosztás (wlp2s0)',
+          prompt: 'A gép <span class="code-inline">wlp2s0</span> (külső, dinamikus IP) és <span class="code-inline">enp3s0</span> (belső, <span class="code-inline">10.0.100.1/24</span>) interfészekkel rendelkezik. Ossza meg az internetet a belső hálózattal!',
+          hint: 'Külső láb: -o wlp2s0, belső hálózat: -s 10.0.100.0/24, akció: -j MASQUERADE.',
+          solution: 'iptables -t nat -A POSTROUTING -s 10.0.100.0/24 -o wlp2s0 -j MASQUERADE',
+          exp: 'Ugyanaz a POSTROUTING + MASQUERADE sablon, a belső interfész (enp3s0) nem kell bele.',
+          validate: (r) => checkNat(r, { s: '10.0.100.0/24', badS: ['10.0.100.1/24', '10.0.100.1'], o: 'wlp2s0', inner: 'enp3s0', mode: 'masq_only' })
+        },
+
+        // 3. KATEGÓRIA: Porttovábbítás (DNAT)
+        {
+          id: 11, cat: 'cat3', title: 'HTTP → 8080 porttovábbítás',
+          prompt: '<span class="code-inline">eno1</span> külső interfész (<span class="code-inline">193.224.130.102</span>), <span class="code-inline">eno2</span> belső (<span class="code-inline">192.168.1.1/24</span>). A kívülről beérkező <span class="code-inline">HTTP</span> kéréseket továbbítsa a <span class="code-inline">192.168.1.10</span> gép <span class="code-inline">8080</span>-as portjára!',
+          hint: '-t nat -A PREROUTING -i eno1 -p tcp --dport 80 -j DNAT --to-destination 192.168.1.10:8080',
+          solution: 'iptables -t nat -A PREROUTING -i eno1 -p tcp --dport 80 -j DNAT --to-destination 192.168.1.10:8080',
+          exp: 'D → PRE → -i! A kívülről bejövő HTTP (80/tcp) kéréseket a PREROUTING láncban irányítjuk át a 192.168.1.10:8080 címre.',
+          validate: (r) => checkDnat(r, { i: 'eno1', inner: 'eno2', p: 'tcp', dport: '80', toDest: '192.168.1.10:8080' })
+        },
+        {
+          id: 12, cat: 'cat3', title: 'HTTPS → 8443 porttovábbítás',
+          prompt: '<span class="code-inline">eth0</span> külső interfészre érkező <span class="code-inline">HTTPS</span> kéréseket továbbítsa a belső <span class="code-inline">192.168.1.50</span> gép <span class="code-inline">8443</span>-as portjára!',
+          hint: 'HTTPS = -p tcp --dport 443, cél: --to-destination 192.168.1.50:8443.',
+          solution: 'iptables -t nat -A PREROUTING -i eth0 -p tcp --dport 443 -j DNAT --to-destination 192.168.1.50:8443',
+          exp: 'A HTTPS alapértelmezett portja a 443/tcp, ezt irányítjuk a belső 8443-as portra.',
+          validate: (r) => checkDnat(r, { i: 'eth0', p: 'tcp', dport: '443', toDest: '192.168.1.50:8443' })
+        },
+        {
+          id: 13, cat: 'cat3', title: '2222 → SSH (22) porttovábbítás',
+          prompt: '<span class="code-inline">eno1</span> külső interfészre kívülről a <span class="code-inline">2222</span>-es TCP portra érkező kéréseket továbbítsa a belső <span class="code-inline">10.0.0.5</span> gép <span class="code-inline">SSH</span> portjára!',
+          hint: 'Külső port: --dport 2222, belső cél: --to-destination 10.0.0.5:22.',
+          solution: 'iptables -t nat -A PREROUTING -i eno1 -p tcp --dport 2222 -j DNAT --to-destination 10.0.0.5:22',
+          exp: 'Az SSH alapértelmezett portja a 22, ezért a belső cél 10.0.0.5:22.',
+          validate: (r) => checkDnat(r, { i: 'eno1', p: 'tcp', dport: '2222', toDest: '10.0.0.5:22' })
+        },
+        {
+          id: 14, cat: 'cat3', title: 'HTTP → 80 (azonos port)',
+          prompt: '<span class="code-inline">ens3</span> külső interfészre érkező <span class="code-inline">HTTP</span> kéréseket továbbítsa a <span class="code-inline">192.168.100.20</span> webszerverre (ugyanarra a 80-as portra)!',
+          hint: 'Itt a --to-destination 192.168.100.20:80 és a 192.168.100.20 is elfogadott!',
+          solution: 'iptables -t nat -A PREROUTING -i ens3 -p tcp --dport 80 -j DNAT --to-destination 192.168.100.20:80',
+          exp: 'Ha a belső port megegyezik a külsővel, a :80 elhagyható, de kiírva is tökéletes.',
+          validate: (r) => checkDnat(r, { i: 'ens3', p: 'tcp', dport: '80', toDest: ['192.168.100.20:80', '192.168.100.20'] })
+        },
+        {
+          id: 15, cat: 'cat3', title: 'DNS (UDP) → 53 porttovábbítás',
+          prompt: '<span class="code-inline">eno1</span> külső interfészre érkező <span class="code-inline">DNS</span> kéréseket (<span class="code-inline">UDP</span>) továbbítsa a belső <span class="code-inline">192.168.1.2</span> szerver <span class="code-inline">53</span>-as portjára!',
+          hint: 'DNS = -p udp --dport 53 (UDP-nél tilos a --syn!). Cél: 192.168.1.2:53 vagy 192.168.1.2.',
+          solution: 'iptables -t nat -A PREROUTING -i eno1 -p udp --dport 53 -j DNAT --to-destination 192.168.1.2:53',
+          exp: 'DNAT UDP-re is ugyanúgy működik, csak -p udp kell és nem szabad --syn-t írni.',
+          validate: (r) => checkDnat(r, { i: 'eno1', p: 'udp', dport: '53', toDest: ['192.168.1.2:53', '192.168.1.2'] })
+        }
+      ];
+
+      // ==================== ÁLLAPOT & LOCALSTORAGE ====================
+      const STORAGE_KEY = 'iptables_zh_v2';
+      let state = {
+        catId: 'cat1',
+        taskId: 1,
+        showTemplate: true,
+        answers: {},
+        status: {},
+        celebrated: {}
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            state = Object.assign({}, state, parsed);
+          }
+        } catch (e) {}
+      }
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+
+      // ==================== DOM ELEMEK ====================
+      const el = {
+        progressText: document.getElementById('progressText'),
+        progressFill: document.getElementById('progressFill'),
+        categoryTabs: document.getElementById('categoryTabs'),
+        bannerWrap: document.getElementById('bannerWrap'),
+        bannerTitle: document.getElementById('bannerTitle'),
+        sidebarCatTitle: document.getElementById('sidebarCatTitle'),
+        sidebarCatCount: document.getElementById('sidebarCatCount'),
+        taskList: document.getElementById('taskList'),
+        templateCatName: document.getElementById('templateCatName'),
+        templateToggleText: document.getElementById('templateToggleText'),
+        templateBody: document.getElementById('templateBody'),
+        templateCode: document.getElementById('templateCode'),
+        templateNote: document.getElementById('templateNote'),
+        taskNum: document.getElementById('taskNum'),
+        taskCatBadge: document.getElementById('taskCatBadge'),
+        taskStatus: document.getElementById('taskStatus'),
+        taskPrompt: document.getElementById('taskPrompt'),
+        cmdInput: document.getElementById('cmdInput'),
+        feedbackBox: document.getElementById('feedbackBox'),
+        hintBox: document.getElementById('hintBox'),
+        solutionBox: document.getElementById('solutionBox'),
+        solutionCode: document.getElementById('solutionCode'),
+        solutionExp: document.getElementById('solutionExp'),
+        btnCopySol: document.getElementById('btnCopySol'),
+        puskaModal: document.getElementById('puskaModal'),
+        resetModal: document.getElementById('resetModal')
+      };
+
+      function getCatTasks(catId) {
+        return TASKS.filter(t => t.cat === catId);
+      }
+
+      function getCatSolvedCount(catId) {
+        return getCatTasks(catId).filter(t => state.status[t.id] === 'solved').length;
+      }
+
+      // ==================== RENDER ====================
+      function renderAll() {
+        const totalSolved = TASKS.filter(t => state.status[t.id] === 'solved').length;
+        el.progressText.textContent = totalSolved + ' / ' + TASKS.length;
+        el.progressFill.style.width = Math.round((totalSolved / TASKS.length) * 100) + '%';
+
+        // Kategória fülek
+        el.categoryTabs.innerHTML = '';
+        CATEGORIES.forEach(cat => {
+          const solved = getCatSolvedCount(cat.id);
+          const btn = document.createElement('button');
+          btn.className = 'tab-btn' + (state.catId === cat.id ? ' active' : '');
+          btn.innerHTML = '<span>' + cat.name + '</span><span class="tab-badge' + (solved === 5 ? ' done' : '') + '">' + (solved === 5 ? '✓ 5/5' : solved + '/5') + '</span>';
+          btn.addEventListener('click', () => {
+            state.catId = cat.id;
+            const list = getCatTasks(cat.id);
+            if (!list.some(t => t.id === state.taskId)) state.taskId = list[0].id;
+            saveState();
+            renderAll();
+          });
+          el.categoryTabs.appendChild(btn);
+        });
+
+        // Oldalsáv feladatlista
+        const currentCat = CATEGORIES.find(c => c.id === state.catId) || CATEGORIES[0];
+        const catTasks = getCatTasks(currentCat.id);
+        const catSolved = getCatSolvedCount(currentCat.id);
+        el.sidebarCatTitle.textContent = currentCat.name;
+        el.sidebarCatCount.textContent = catSolved + ' / ' + catTasks.length;
+
+        el.taskList.innerHTML = '';
+        catTasks.forEach(task => {
+          const st = state.status[task.id];
+          const item = document.createElement('button');
+          item.className = 'task-item' + (task.id === state.taskId ? ' active' : '');
+          const dotClass = st === 'solved' ? 'task-dot solved' : (st === 'attempted' ? 'task-dot attempted' : 'task-dot');
+          const dotText = st === 'solved' ? '✓' : (st === 'attempted' ? '✕' : String(task.id).padStart(2, '0'));
+          item.innerHTML = '<div class="' + dotClass + '">' + dotText + '</div><div class="task-item-title">' + task.title + '</div>';
+          item.addEventListener('click', () => {
+            state.taskId = task.id;
+            saveState();
+            renderAll();
+          });
+          el.taskList.appendChild(item);
+        });
+
+        // Sablon doboz
+        el.templateCatName.textContent = currentCat.name;
+        el.templateCode.textContent = currentCat.template;
+        el.templateNote.innerHTML = currentCat.note;
+        el.templateBody.classList.toggle('hidden', !state.showTemplate);
+        el.templateToggleText.textContent = state.showTemplate ? 'Elrejtés ▲' : 'Mutatás ▼';
+
+        // Aktuális feladat
+        const task = TASKS.find(t => t.id === state.taskId) || catTasks[0];
+        state.taskId = task.id;
+        el.taskNum.textContent = String(task.id).padStart(2, '0');
+        el.taskCatBadge.textContent = currentCat.name;
+        el.taskPrompt.innerHTML = task.prompt;
+        el.cmdInput.value = state.answers[task.id] || '';
+
+        const st = state.status[task.id];
+        if (st === 'solved') {
+          el.taskStatus.textContent = '✓ Megoldva';
+          el.taskStatus.className = 'status-pill solved';
+        } else if (st === 'attempted') {
+          el.taskStatus.textContent = '✕ Javításra vár';
+          el.taskStatus.className = 'status-pill attempted';
+        } else {
+          el.taskStatus.className = 'status-pill hidden';
+        }
+
+        el.feedbackBox.classList.add('hidden');
+        el.hintBox.classList.add('hidden');
+        el.solutionBox.classList.add('hidden');
+      }
+
+      // ==================== MŰVELETEK ====================
+      function runCheck() {
+        const task = TASKS.find(t => t.id === state.taskId);
+        const val = el.cmdInput.value;
+        state.answers[task.id] = val;
+
+        const res = task.validate(val);
+        el.feedbackBox.classList.remove('hidden');
+
+        if (res.ok) {
+          state.status[task.id] = 'solved';
+          el.feedbackBox.className = 'box box-ok';
+          el.feedbackBox.innerHTML = '<strong>🎉 Helyes megoldás!</strong> Ez a szabály tökéletesen megfelel a ZH követelményeknek.';
+
+          if (getCatSolvedCount(task.cat) === 5 && !state.celebrated[task.cat]) {
+            state.celebrated[task.cat] = true;
+            const c = CATEGORIES.find(x => x.id === task.cat);
+            el.bannerTitle.textContent = '🏆 Kész a teljes blokk: ' + c.name + '!';
+            el.bannerWrap.classList.remove('hidden');
+          }
+        } else {
+          if (state.status[task.id] !== 'solved') state.status[task.id] = 'attempted';
+          el.feedbackBox.className = 'box box-err';
+          el.feedbackBox.innerHTML = '<strong>⚠️ Még van benne hiba:</strong><ul>' +
+            res.errors.map(e => '<li>' + e + '</li>').join('') + '</ul>';
+        }
+
+        saveState();
+        // Csak a fejlécet, füleket, oldalsávot és státuszt frissítjük, a feedback maradjon látható
+        const fbHtml = el.feedbackBox.innerHTML;
+        const fbClass = el.feedbackBox.className;
+        renderAll();
+        el.feedbackBox.innerHTML = fbHtml;
+        el.feedbackBox.className = fbClass;
+      }
+
+      // ==================== ESEMÉNYKEZELŐK ====================
+      document.getElementById('btnCheck').addEventListener('click', runCheck);
+
+      document.getElementById('btnHint').addEventListener('click', () => {
+        const task = TASKS.find(t => t.id === state.taskId);
+        if (el.hintBox.classList.contains('hidden')) {
+          el.hintBox.innerHTML = '<strong>💡 Tipp:</strong> ' + task.hint;
+          el.hintBox.classList.remove('hidden');
+        } else {
+          el.hintBox.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('btnSolution').addEventListener('click', () => {
+        const task = TASKS.find(t => t.id === state.taskId);
+        if (el.solutionBox.classList.contains('hidden')) {
+          el.solutionCode.textContent = task.solution;
+          el.solutionExp.textContent = task.exp;
+          el.solutionBox.classList.remove('hidden');
+        } else {
+          el.solutionBox.classList.add('hidden');
+        }
+      });
+
+      el.btnCopySol.addEventListener('click', () => {
+        const tmp = document.createElement('textarea');
+        tmp.value = el.solutionCode.textContent;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        document.body.removeChild(tmp);
+        el.btnCopySol.textContent = 'Másolva ✓';
+        setTimeout(() => { el.btnCopySol.textContent = 'Másolás'; }, 1400);
+      });
+
+      document.getElementById('btnPrev').addEventListener('click', () => {
+        const list = getCatTasks(state.catId);
+        const idx = list.findIndex(t => t.id === state.taskId);
+        state.taskId = list[(idx - 1 + list.length) % list.length].id;
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('btnNext').addEventListener('click', () => {
+        const list = getCatTasks(state.catId);
+        const idx = list.findIndex(t => t.id === state.taskId);
+        state.taskId = list[(idx + 1) % list.length].id;
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('btnToggleTemplate').addEventListener('click', () => {
+        state.showTemplate = !state.showTemplate;
+        saveState();
+        renderAll();
+      });
+
+      el.cmdInput.addEventListener('input', () => {
+        state.answers[state.taskId] = el.cmdInput.value;
+        saveState();
+      });
+
+      el.cmdInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          runCheck();
+        }
+      });
+
+      document.getElementById('btnBannerClose').addEventListener('click', () => el.bannerWrap.classList.add('hidden'));
+      document.getElementById('btnPuska').addEventListener('click', () => el.puskaModal.classList.remove('hidden'));
+      document.getElementById('btnPuskaClose').addEventListener('click', () => el.puskaModal.classList.add('hidden'));
+      document.getElementById('btnResetOpen').addEventListener('click', () => el.resetModal.classList.remove('hidden'));
+      document.getElementById('btnResetClose').addEventListener('click', () => el.resetModal.classList.add('hidden'));
+      document.getElementById('btnResetCancel').addEventListener('click', () => el.resetModal.classList.add('hidden'));
+      document.getElementById('btnResetConfirm').addEventListener('click', () => {
+        state.answers = {};
+        state.status = {};
+        state.celebrated = {};
+        saveState();
+        el.resetModal.classList.add('hidden');
+        el.bannerWrap.classList.add('hidden');
+        renderAll();
+      });
+
+      // Indítás
+      document.addEventListener('DOMContentLoaded', () => {
+        loadState();
+        renderAll();
+      });
+    })();
+  </script>
+</body>
+</html>
